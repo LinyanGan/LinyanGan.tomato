@@ -1,92 +1,57 @@
 <!doctype html>
-<html lang="zh-CN" data-theme="fog">
+<html lang="zh-CN">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="留白刻度：番茄钟、任务计划、每日复盘与真实数据统计。">
-  <meta name="theme-color" content="#102124">
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%23102124'/%3E%3Crect x='12' y='12' width='40' height='40' transform='rotate(45 32 32)' fill='none' stroke='%2370d6c4' stroke-width='2'/%3E%3C/svg%3E">
+  <meta name="theme-color" content="#f8e8d0">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%23f8e8d0'/%3E%3Crect x='12' y='12' width='40' height='40' transform='rotate(45 32 32)' fill='none' stroke='%23d9584b' stroke-width='2'/%3E%3C/svg%3E">
   <title>留白刻度 · 番茄钟与个人复盘</title>
-  <script>
-    try {
-      var savedVisualTheme = localStorage.getItem("liubai-visual-theme");
-      if (savedVisualTheme === "amber") document.documentElement.dataset.theme = "amber";
-    } catch (error) {}
-  </script>
   <style>
     :root {
-      --bg: #102124;
-      --bg-soft: #162c2e;
-      --panel: #1d3537;
-      --panel-raised: #254244;
-      --panel-quiet: #183033;
-      --border: #37595b;
-      --border-soft: #2d4b4d;
-      --text: #f2f4ee;
-      --text-soft: #d9e2de;
-      --muted: #a9bbb7;
-      --faint: #a9bbb7;
-      --disabled-text: #708783;
-      --accent: #70d6c4;
-      --accent-bright: #91e6d7;
-      --accent-soft: #a0e0d3;
-      --accent-ink: #0e2422;
-      --danger: #e27b6e;
-      --danger-bg: #3a2928;
-      --success: #7bc8a4;
-      --short-break: #5e9d97;
-      --long-break: #3f6f6b;
-      --empty-border: #3f6260;
-      --track: #294a48;
-      --disabled-border: #405553;
-      --chart-1: #70d6c4;
-      --chart-2: #a0e0d3;
-      --chart-3: #5e9d97;
-      --chart-4: #3f6f6b;
-      --chart-5: #d2e8df;
+      --bg: #f8e8d0;
+      --bg-soft: #f3dec1;
+      --panel: #fbeddb;
+      --panel-raised: #f5e1c7;
+      --panel-quiet: #f1d8ba;
+      --border: #e4be98;
+      --border-soft: #ebd0b2;
+      --text: #3b251e;
+      --text-soft: #56392e;
+      --muted: #68483a;
+      --faint: #7c5b4a;
+      --disabled-text: #9b8272;
+      --number-strong: #3b251e;
+      --tag-text: #68483a;
+      --accent: #d9584b;
+      --accent-bright: #e86b5d;
+      --accent-soft: #c64b42;
+      --accent-ink: #fff8ee;
+      --danger: #b7443c;
+      --danger-bg: #f5d6cf;
+      --success: #78af49;
+      --short-break: #78af49;
+      --long-break: #4f8a36;
+      --empty-border: #ddbe9d;
+      --track: #e8cdb0;
+      --disabled-border: #ddc0a5;
+      --chart-1: #d9584b;
+      --chart-2: #e98b5c;
+      --chart-3: #78af49;
+      --chart-4: #b87d52;
+      --chart-5: #f1c978;
+      --heat-1: #f1c978;
+      --heat-2: #e98b5c;
+      --heat-3: #d9584b;
+      --heat-4: #78af49;
       --dual-grid-columns: minmax(0, 1.85fr) minmax(310px, .85fr);
       --dual-grid-gap: 20px;
-      --overlay: rgba(5, 16, 17, .78);
-      --shadow-color: rgba(3, 12, 13, .3);
+      --overlay: rgba(59, 37, 30, .48);
+      --shadow-color: rgba(91, 55, 36, .16);
       --serif: "Noto Serif SC", "Songti SC", STSong, SimSun, Georgia, serif;
       --sans: Inter, "SF Pro Text", "PingFang SC", "Microsoft YaHei", sans-serif;
       --mono: "JetBrains Mono", "SFMono-Regular", Consolas, "Liberation Mono", monospace;
-      color-scheme: dark;
-    }
-
-    html[data-theme="amber"] {
-      --bg: #1a1611;
-      --bg-soft: #241e17;
-      --panel: #2b241b;
-      --panel-raised: #362c20;
-      --panel-quiet: #241e18;
-      --border: #4d3d2b;
-      --border-soft: #3d3225;
-      --text: #f4eee5;
-      --text-soft: #ded4c7;
-      --muted: #b1a696;
-      --faint: #b1a696;
-      --disabled-text: #786d60;
-      --accent: #f0a34a;
-      --accent-bright: #ffb866;
-      --accent-soft: #d9b17e;
-      --accent-ink: #24170a;
-      --danger: #de655a;
-      --danger-bg: #3b2823;
-      --success: #9db38b;
-      --short-break: #d9b17e;
-      --long-break: #b97d3d;
-      --empty-border: #5b4832;
-      --track: #3e3123;
-      --disabled-border: #5d4a35;
-      --chart-1: #f0a34a;
-      --chart-2: #d9b17e;
-      --chart-3: #b97d3d;
-      --chart-4: #8b6042;
-      --chart-5: #efe0c8;
-      --overlay: rgba(17, 12, 8, .78);
-      --shadow-color: rgba(10, 7, 4, .32);
-      color-scheme: dark;
+      color-scheme: light;
     }
 
     * { box-sizing: border-box; }
@@ -115,7 +80,7 @@
     button { color: inherit; cursor: pointer; }
     button:disabled, input:disabled, select:disabled, textarea:disabled {
       cursor: not-allowed;
-      opacity: .62;
+      opacity: .75;
     }
     button:disabled {
       color: var(--disabled-text);
@@ -247,35 +212,6 @@
       gap: 3px;
     }
     .header-date small { color: var(--muted); font-size: 10px; white-space: nowrap; }
-    .theme-toggle {
-      min-width: 70px;
-      min-height: 30px;
-      padding: 5px 8px;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 6px;
-      border: 1px solid var(--border);
-      background: var(--panel);
-      color: var(--text-soft);
-      font-size: 9px;
-      white-space: nowrap;
-    }
-    .theme-toggle:hover {
-      color: var(--accent);
-      border-color: var(--accent);
-      background: var(--panel-raised);
-    }
-    .theme-swatches { display: inline-flex; gap: 3px; }
-    .theme-swatches i {
-      width: 8px;
-      height: 8px;
-      display: block;
-      border: 1px solid var(--border);
-    }
-    .theme-swatches i:first-child { background: #70d6c4; }
-    .theme-swatches i:last-child { background: #f0a34a; }
-    .theme-swatches i:not(.active) { opacity: .35; }
     main {
       width: min(1440px, 100%);
       min-height: calc(100vh - 210px);
@@ -380,7 +316,7 @@
       font-weight: 500;
       letter-spacing: -.05em;
     }
-    .metric-card.accent .metric-value strong { color: var(--accent-soft); }
+    .metric-card.accent .metric-value strong { color: var(--number-strong); }
     .metric-value small { color: var(--muted); font-family: var(--mono); font-size: 10px; }
     .metric-card p { color: var(--faint); font-size: 11px; line-height: 1.5; }
     .dashboard-grid {
@@ -539,7 +475,7 @@
     .task-row:hover .timeline-dot i { background: var(--accent); }
     .task-row.completed .timeline-dot i { background: var(--muted); border-color: var(--muted); }
     .task-time { display: flex; flex-direction: column; gap: 5px; }
-    .task-time strong { color: var(--accent-soft); font-family: var(--mono); font-size: 13px; font-weight: 500; }
+    .task-time strong { color: var(--tag-text); font-family: var(--mono); font-size: 13px; font-weight: 500; }
     .task-time span { color: var(--faint); font-size: 9px; }
     .task-main { min-width: 0; }
     .task-title-line { display: flex; align-items: center; gap: 9px; min-width: 0; }
@@ -575,7 +511,7 @@
     }
     .task-meta { margin-top: 8px; display: flex; flex-wrap: wrap; gap: 10px; color: var(--faint); font-size: 9px; }
     .task-meta span { display: inline-flex; align-items: center; gap: 4px; }
-    .tag-text { color: var(--accent-soft) !important; }
+    .tag-text { color: var(--tag-text) !important; }
     .task-progress { width: min(280px, 100%); height: 2px; margin-top: 10px; background: var(--track); }
     .task-progress span { display: block; height: 100%; background: var(--accent); }
     .task-actions { min-width: 184px; display: flex; align-items: center; justify-content: flex-end; gap: 3px; }
@@ -874,7 +810,7 @@
       font-size: 10px;
     }
     .large-progress-head { margin-bottom: 13px; display: flex; align-items: flex-end; justify-content: space-between; gap: 10px; }
-    .large-progress-head strong { color: var(--accent-soft); font-family: var(--mono); font-size: 36px; font-weight: 400; line-height: .9; letter-spacing: -.05em; }
+    .large-progress-head strong { color: var(--number-strong); font-family: var(--mono); font-size: 36px; font-weight: 400; line-height: .9; letter-spacing: -.05em; }
     .large-progress-head strong small { margin-left: 2px; color: var(--muted); font-size: 11px; }
     .large-progress-head span { color: var(--faint); font-size: 9px; }
     .progress-track { height: 4px; background: var(--track); }
@@ -932,10 +868,10 @@
       font-size: 8px;
     }
     .heat-cell:hover { border-color: var(--accent-soft); z-index: 1; }
-    .heat-cell.level-1 { background: var(--chart-4); }
-    .heat-cell.level-2 { background: var(--chart-3); }
-    .heat-cell.level-3 { background: var(--chart-1); }
-    .heat-cell.level-4 { background: var(--chart-2); }
+    .heat-cell.level-1 { background: var(--heat-1); }
+    .heat-cell.level-2 { background: var(--heat-2); }
+    .heat-cell.level-3 { background: var(--heat-3); }
+    .heat-cell.level-4 { background: var(--heat-4); }
     .heat-legend { margin-top: 11px; display: flex; align-items: center; justify-content: flex-end; gap: 4px; color: var(--faint); font-size: 8px; }
     .legend-cell { width: 9px; height: 9px; }
     .review-cta {
@@ -1026,7 +962,7 @@
     }
     .field textarea { resize: vertical; line-height: 1.7; }
     .field input:focus, .field textarea:focus, .field select:focus, .period-input:focus { border-color: var(--accent); }
-    input[type="date"], input[type="time"], input[type="month"] { color-scheme: dark; }
+    input[type="date"], input[type="time"], input[type="month"] { color-scheme: inherit; }
     .session-list { display: flex; flex-direction: column; }
     .session { padding: 11px 0; border-top: 1px solid var(--border-soft); display: flex; gap: 10px; }
     .session:first-child { border-top: 0; padding-top: 0; }
@@ -1077,7 +1013,7 @@
     .tomorrow-row input { border: 0; border-left: 1px solid var(--border); }
     .form-actions { margin-top: 16px; padding-top: 15px; border-top: 1px solid var(--border-soft); display: flex; justify-content: flex-end; }
     .side-card { min-height: 165px; padding: 24px; display: flex; flex-direction: column; justify-content: center; background: var(--panel-raised); }
-    .side-number { color: var(--accent-soft); font-family: var(--mono); font-size: 42px; line-height: 1; letter-spacing: -.06em; }
+    .side-number { color: var(--number-strong); font-family: var(--mono); font-size: 42px; line-height: 1; letter-spacing: -.06em; }
     .side-number small { margin-left: 2px; font-size: 12px; }
     .side-card strong { margin-top: 8px; color: var(--text-soft); font-family: var(--serif); font-size: 14px; font-weight: 500; }
     .side-card p { margin-top: 8px; color: var(--faint); font-size: 9px; line-height: 1.6; }
@@ -1116,7 +1052,7 @@
     .rate-visual { display: flex; align-items: center; gap: 28px; }
     .rate-ring { width: 165px; height: 165px; flex: none; padding: 1px; border-radius: 50%; background: conic-gradient(var(--accent) var(--rate, 0deg), var(--border) 0); }
     .rate-ring div { width: 100%; height: 100%; border-radius: 50%; background: var(--panel); border: 1px solid var(--border-soft); display: flex; flex-direction: column; align-items: center; justify-content: center; }
-    .rate-ring strong { color: var(--accent-soft); font-family: var(--mono); font-size: 34px; font-weight: 400; }
+    .rate-ring strong { color: var(--number-strong); font-family: var(--mono); font-size: 34px; font-weight: 400; }
     .rate-ring span { margin-top: 5px; color: var(--muted); font-size: 9px; }
     .rate-visual .stat-lines { flex: 1; margin: 0; }
     .settings-grid {
@@ -1132,7 +1068,7 @@
     .setting-number { min-height: 87px; padding: 12px; display: flex; flex-direction: column; gap: 10px; border-right: 1px solid var(--border-soft); border-bottom: 1px solid var(--border-soft); }
     .setting-number span { color: var(--faint); font-size: 9px; }
     .setting-number div { display: flex; align-items: baseline; gap: 5px; }
-    .setting-number input { width: 58px; padding: 0; border: 0; outline: 0; background: transparent; color: var(--accent-soft); font-family: var(--mono); font-size: 23px; }
+    .setting-number input { width: 58px; padding: 0; border: 0; outline: 0; background: transparent; color: var(--number-strong); font-family: var(--mono); font-size: 23px; }
     .setting-number small { color: var(--faint); font-size: 8px; }
     .toggle-list { margin-top: 15px; border-top: 1px solid var(--border-soft); }
     .toggle { position: relative; min-height: 61px; display: flex; align-items: center; justify-content: space-between; gap: 20px; border-bottom: 1px solid var(--border-soft); cursor: pointer; }
@@ -1220,7 +1156,7 @@
     .day-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-top: 1px solid var(--border-soft); border-left: 1px solid var(--border-soft); }
     .day-stat { min-height: 75px; padding: 12px; border-right: 1px solid var(--border-soft); border-bottom: 1px solid var(--border-soft); display: flex; flex-direction: column; justify-content: center; gap: 7px; }
     .day-stat span { color: var(--faint); font-size: 8px; }
-    .day-stat strong { color: var(--accent-soft); font-family: var(--mono); font-size: 13px; font-weight: 400; }
+    .day-stat strong { color: var(--number-strong); font-family: var(--mono); font-size: 13px; font-weight: 400; }
     .day-grid { margin-top: 20px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px; }
     .day-grid h3 { margin-bottom: 10px; color: var(--text-soft); font-family: var(--serif); font-size: 14px; font-weight: 500; }
     .day-list > div { padding: 9px 0; border-top: 1px solid var(--border-soft); display: flex; flex-direction: column; gap: 4px; color: var(--text-soft); font-size: 10px; }
@@ -1288,8 +1224,7 @@
       }
     }
     @media (max-width: 980px) {
-      .header-inner { grid-template-columns: 160px 1fr 76px; gap: 10px; }
-      .header-date { display: none; }
+      .header-inner { grid-template-columns: 160px 1fr 150px; gap: 10px; }
       .main-nav { justify-content: flex-end; }
       .main-nav button { min-width: 56px; padding: 0 6px; }
       .dashboard-grid, .focus-layout, .review-layout, .stats-grid { grid-template-columns: 1fr; }
@@ -1396,10 +1331,6 @@
           <span id="headerDate"></span>
           <small id="headerMeta"></small>
         </div>
-        <button class="theme-toggle" id="themeToggle" type="button" data-action="toggle-theme" aria-label="切换主题，当前为雾青绿" title="切换到琥珀橙">
-          <span class="theme-swatches" aria-hidden="true"><i class="active"></i><i></i></span>
-          <span class="theme-name">雾青</span>
-        </button>
       </div>
     </div>
   </header>
@@ -1472,7 +1403,6 @@
     "use strict";
     (function () {
       const STORAGE_KEY = "liubai-tomato-standalone:v1";
-      const THEME_KEY = "liubai-visual-theme";
       const DAY_MS = 86400000;
       const $ = (selector, root) => (root || document).querySelector(selector);
       const $$ = (selector, root) => Array.from((root || document).querySelectorAll(selector));
@@ -1584,7 +1514,6 @@
         soundEnabled: true,
         volume: .55,
         notificationsEnabled: false,
-        theme: "fog",
         weekStartsOn: 1
       };
 
@@ -1658,13 +1587,13 @@
         base.weeklyReviews = raw.weeklyReviews && typeof raw.weeklyReviews === "object" ? raw.weeklyReviews : {};
         base.monthlyReviews = raw.monthlyReviews && typeof raw.monthlyReviews === "object" ? raw.monthlyReviews : {};
         base.settings = Object.assign({}, defaultSettings, raw.settings && typeof raw.settings === "object" ? raw.settings : {});
+        delete base.settings.theme;
         base.settings.focusMinutes = clamp(base.settings.focusMinutes, 1, 120);
         base.settings.shortBreakMinutes = clamp(base.settings.shortBreakMinutes, 1, 60);
         base.settings.longBreakMinutes = clamp(base.settings.longBreakMinutes, 1, 90);
         base.settings.longBreakInterval = clamp(base.settings.longBreakInterval, 2, 12);
         base.settings.volume = clamp(base.settings.volume, 0, 1);
         base.settings.weekStartsOn = Number(base.settings.weekStartsOn) === 0 ? 0 : 1;
-        if (!["fog", "amber"].includes(base.settings.theme)) base.settings.theme = "fog";
         if (raw.timer && typeof raw.timer === "object") {
           base.timer = Object.assign(base.timer, raw.timer);
           base.timer.mode = ["focus", "shortBreak", "longBreak"].includes(base.timer.mode) ? base.timer.mode : "focus";
@@ -1679,6 +1608,7 @@
 
       function loadData() {
         try {
+          localStorage.removeItem("liubai-visual-theme");
           const raw = localStorage.getItem(STORAGE_KEY);
           return raw ? normalizeData(JSON.parse(raw)) : initialData();
         } catch (error) {
@@ -1688,10 +1618,6 @@
       }
 
       let data = loadData();
-      try {
-        const bootTheme = localStorage.getItem(THEME_KEY);
-        if (bootTheme === "fog" || bootTheme === "amber") data.settings.theme = bootTheme;
-      } catch (error) {}
       let saveTimer = 0;
       function saveData(immediate) {
         window.clearTimeout(saveTimer);
@@ -1706,6 +1632,7 @@
         if (immediate === false) saveTimer = window.setTimeout(write, 120);
         else write();
       }
+      saveData(true);
 
       const ui = {
         page: "today",
@@ -1805,35 +1732,6 @@
       function modeLabel(mode) {
         return mode === "focus" ? "专注" : mode === "shortBreak" ? "短休息" : "长休息";
       }
-      function effectiveTheme() {
-        return data.settings.theme === "amber" ? "amber" : "fog";
-      }
-      function applyTheme() {
-        const theme = effectiveTheme();
-        data.settings.theme = theme;
-        document.documentElement.dataset.theme = theme;
-        const meta = document.querySelector('meta[name="theme-color"]');
-        if (meta) meta.setAttribute("content", theme === "amber" ? "#1a1611" : "#102124");
-        try { localStorage.setItem(THEME_KEY, theme); } catch (error) {}
-        updateThemeToggle();
-      }
-      function updateThemeToggle() {
-        const button = $("#themeToggle");
-        if (!button) return;
-        const theme = effectiveTheme();
-        const swatches = $$(".theme-swatches i", button);
-        swatches[0].classList.toggle("active", theme === "fog");
-        swatches[1].classList.toggle("active", theme === "amber");
-        $(".theme-name", button).textContent = theme === "fog" ? "雾青" : "琥珀";
-        button.setAttribute("aria-label", "切换主题，当前为" + (theme === "fog" ? "雾青绿" : "琥珀橙"));
-        button.title = "切换到" + (theme === "fog" ? "琥珀橙" : "雾青绿");
-      }
-      function toggleTheme() {
-        data.settings.theme = effectiveTheme() === "fog" ? "amber" : "fog";
-        applyTheme();
-        saveData();
-      }
-
       function getDayMetrics(key) {
         const records = data.focusRecords.filter((record) => record.date === key);
         return {
@@ -2127,8 +2025,6 @@
           ? clock(remaining) + " · " + modeLabel(data.timer.mode) + " | 留白刻度"
           : "留白刻度 · 番茄钟与个人复盘";
       }
-
-      applyTheme();
 
       function pageHeader(kicker, title, description, aside) {
         return '<header class="page-header"><div><p class="eyebrow">' + kicker + '</p><h1>' + title +
@@ -2725,7 +2621,7 @@
           metricCard("flame", "连续专注", streakDays(), "天", "截至今天或昨天连续") + '</div>' +
           '<div class="stats-grid shared-split-grid"><section class="panel trend-panel">' + sectionHead(
             ui.statsRange === "today" ? "时段专注分布" : ui.statsRange === "week" ? "每日专注趋势" : "本月每日专注",
-            "单位：分钟 · 点击柱形查看当天", '<span style="color:var(--accent-soft);font-family:var(--mono);font-size:10px">' + metrics.focusMinutes + ' MIN</span>') +
+            "单位：分钟 · 点击柱形查看当天", '<span style="color:var(--number-strong);font-family:var(--mono);font-size:10px">' + metrics.focusMinutes + ' MIN</span>') +
           chartMarkup(buildTrendData(), { clickable: true }) +
           '<div style="padding-top:12px;border-top:1px solid var(--border-soft);display:flex;gap:7px;color:var(--faint);font-size:9px"><span>有记录天数</span><strong style="color:var(--text-soft)">' +
           new Set(metrics.records.map((record) => record.date)).size + ' 天</strong></div></section><section class="panel distribution-panel">' +
@@ -2791,7 +2687,6 @@
         const targetY = Number.isFinite(config.targetY) ? config.targetY : (hasRenderedPage ? previousY : 0);
         const previousHeight = app.getBoundingClientRect().height;
         if (hasRenderedPage) app.style.minHeight = Math.ceil(previousHeight) + "px";
-        applyTheme();
         renderHeader();
         const page = ui.page === "tasks" ? renderTasks() :
           ui.page === "focus" ? renderFocus() :
@@ -2968,7 +2863,6 @@
           ui.statsAnchor = todayKey();
           closeConfirm();
           saveData(true);
-          applyTheme();
           navigateToPage("today");
           toast("本地数据已清空。");
         }
@@ -3093,8 +2987,6 @@
         if (action === "navigate") {
           ui.durationEditor = null;
           navigateToPage(actionNode.dataset.page);
-        } else if (action === "toggle-theme") {
-          toggleTheme();
         } else if (action === "task-new" || action === "task-new-today") {
           openTaskModal();
         } else if (action === "close-task-modal") {
@@ -3332,7 +3224,6 @@
         }
       });
 
-      applyTheme();
       render();
       window.setInterval(tick, 1000);
     })();
