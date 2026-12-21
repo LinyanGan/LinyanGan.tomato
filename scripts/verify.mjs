@@ -11,6 +11,13 @@ page.on("console", (message) => {
   if (message.type() === "error") errors.push(message.text());
 });
 page.on("pageerror", (error) => errors.push(error.message));
+context.on("page", (child) => {
+  if (child === page) return;
+  child.on("console", (message) => {
+    if (message.type() === "error") errors.push(`floating: ${message.text()}`);
+  });
+  child.on("pageerror", (error) => errors.push(`floating: ${error.message}`));
+});
 
 const readState = () => page.evaluate(() =>
   JSON.parse(localStorage.getItem("liubai-tomato-standalone:v1")),
@@ -86,6 +93,48 @@ try {
 
   await page.locator(".main-nav [data-nav=history]").click();
   assert.equal(await page.locator(".record-row").count(), 2);
+
+  await page.setViewportSize({ width: 1280, height: 860 });
+  await page.locator(".main-nav [data-nav=timer]").click();
+  assert.equal(await page.locator("#openFloating").isVisible(), true);
+  const floatingEvent = context.waitForEvent("page");
+  await page.locator("#openFloating").click();
+  const floating = await floatingEvent;
+  await floating.setViewportSize({ width: 320, height: 180 });
+  await floating.locator("#pipPrimary").waitFor();
+  assert.equal(await floating.locator("#pipStatusText").innerText(), "待开始");
+  assert.equal(
+    await floating.evaluate((node) => document.documentElement.scrollWidth <= document.documentElement.clientWidth && document.documentElement.scrollHeight <= document.documentElement.clientHeight),
+    true,
+  );
+  await floating.locator("#pipPrimary").click();
+  await page.waitForTimeout(1200);
+  await floating.locator("#pipPrimary").click();
+  assert.equal(await page.locator("#primaryButton").innerText(), "继续");
+  assert.equal(await floating.locator("#pipStatusText").innerText(), "已暂停");
+  await floating.locator("#pipPrimary").click();
+  await page.waitForTimeout(150);
+  assert.equal(await page.locator("#primaryButton").innerText(), "暂停");
+  await floating.locator("#pipEnd").click();
+  assert.equal(await floating.evaluate(() => document.activeElement.id), "pipContinue");
+  assert.match(await floating.locator("#pipConfirmText").innerText(), /^结束本轮并记录已完成的 .+ 分钟吗？$/);
+  await floating.locator("#pipContinue").click();
+  assert.equal((await readState()).records.length, 2);
+  await floating.locator("#pipEnd").click();
+  await floating.locator("#pipConfirmEnd").click();
+  await page.waitForTimeout(80);
+  state = await readState();
+  assert.equal(state.records.length, 3);
+  assert.equal(state.records[2].status, "ended");
+  assert.ok(state.records[2].actualFocusSeconds >= 1);
+  assert.ok(state.records[2].actualFocusSeconds < state.records[2].plannedSeconds);
+  await page.locator(".main-nav [data-nav=history]").click();
+  assert.equal(await page.locator(".record-row").count(), 3);
+  await floating.close();
+  await page.waitForTimeout(120);
+  assert.equal(await page.locator("#openFloating").innerText(), "打开浮窗");
+  assert.equal(await page.locator("#openFloating").isEnabled(), true);
+
   await page.setViewportSize({ width: 390, height: 844 });
   await page.waitForTimeout(80);
   assert.equal(
@@ -103,6 +152,7 @@ try {
       "manual end saves actual focus seconds",
       "normal completion saves planned focus once and survives reload",
       "history row and totals match stored records",
+      "Document Picture-in-Picture timer, pause, resume and confirmed end stay in sync",
       "mobile has no horizontal overflow",
       "no console errors",
     ],

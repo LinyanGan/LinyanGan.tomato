@@ -494,6 +494,7 @@
         </div>
         <div class="timer-controls">
           <button class="button button-primary timer-primary" id="primaryButton" type="button">开始专注</button>
+          <button class="button button-secondary" id="openFloating" type="button" hidden>打开浮窗</button>
           <button class="button button-secondary" id="resetButton" type="button">重置</button>
           <button class="icon-button" id="skipButton" type="button" aria-label="跳过本轮" title="跳过本轮">
             <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 5 9 7-9 7zM18 5v14"/></svg>
@@ -624,7 +625,8 @@
             sessionId: null,
             startedAt: null,
             activeStartedAt: null,
-            actualFocusSeconds: 0
+            actualFocusSeconds: 0,
+            roundCompleted: false
           },
           records: []
         };
@@ -733,6 +735,12 @@
       let toastTimer = 0;
       let confirmScroll = { x: 0, y: 0 };
       let settingsScroll = { x: 0, y: 0 };
+      let pipWindow = null;
+      let pipRefs = null;
+      let pipOpening = false;
+      let pipConfirm = null;
+      let tickHandle = null;
+      let tickHost = window;
       const pageScroll = { timer: 0, history: 0 };
 
       function saveState() {
@@ -815,6 +823,7 @@
         state.timer.startedAt = null;
         state.timer.activeStartedAt = null;
         state.timer.actualFocusSeconds = 0;
+        state.timer.roundCompleted = false;
       }
 
       function playChime() {
@@ -853,6 +862,7 @@
         const sessionId = timer.sessionId || uid("session");
         const created = addRecord(sessionId, timer.startedAt || new Date(endedAtMs - plannedSeconds * 1000).toISOString(), endedAt, plannedSeconds, plannedSeconds, "completed");
         resetRoundState("focus", "idle");
+        timer.roundCompleted = true;
         if (created) {
           playChime();
           sendNotification("专注完成", "本轮专注已经保存到历史记录。");
@@ -883,6 +893,7 @@
           return;
         }
         if (timer.status === "idle") {
+          timer.roundCompleted = false;
           timer.sessionId = uid("session");
           timer.startedAt = new Date(now).toISOString();
           timer.actualFocusSeconds = 0;
@@ -902,6 +913,13 @@
 
       function tick() {
         const timer = state.timer;
+        if (pipWindow && pipWindow.closed) {
+          pipWindow = null;
+          pipRefs = null;
+          pipConfirm = null;
+          moveTickScheduler(window);
+          updateFloatingButton();
+        }
         if (timer.status === "running" && timer.endsAt && Date.now() >= timer.endsAt) {
           completeRound();
           return;
@@ -919,7 +937,7 @@
         renderTimer();
       }
 
-      function exitFocus() {
+      function exitFocus(confirmInFloat) {
         const timer = state.timer;
         const now = Date.now();
         if (timer.status === "running" && timer.endsAt && now >= timer.endsAt) { completeRound(); return; }
@@ -927,6 +945,12 @@
         const hasActiveFocus = Boolean(timer.sessionId) && timer.status !== "idle";
         if (!hasActiveFocus || actual < 1) {
           performAfterFocusExit();
+          return;
+        }
+        if (confirmInFloat) {
+          if (!pipWindow || pipWindow.closed) return;
+          pipConfirm = { type: "focus-exit", sessionId: timer.sessionId };
+          renderFloatingTimer(true);
           return;
         }
         pendingConfirm = { type: "focus-exit", sessionId: timer.sessionId, actual };
@@ -939,14 +963,21 @@
         });
       }
 
-      function confirmFocusExit() {
-        const pending = pendingConfirm;
+      function confirmFocusExit(fromFloat) {
+        const pending = fromFloat ? pipConfirm : pendingConfirm;
         const timer = state.timer;
         if (!pending || pending.type !== "focus-exit") return;
-        if (timer.sessionId !== pending.sessionId) { closeConfirm(); return; }
+        if (timer.sessionId !== pending.sessionId) {
+          if (fromFloat) { pipConfirm = null; renderFloatingTimer(); }
+          else closeConfirm();
+          return;
+        }
         if (timer.status === "running" && timer.endsAt && Date.now() >= timer.endsAt) {
-          pendingConfirm = null;
-          closeConfirm();
+          if (fromFloat) pipConfirm = null;
+          else {
+            pendingConfirm = null;
+            closeConfirm();
+          }
           completeRound();
           return;
         }
@@ -954,8 +985,11 @@
         const actual = Math.min(timer.durationSeconds, timer.actualFocusSeconds);
         const endedAt = new Date().toISOString();
         const created = addRecord(timer.sessionId, timer.startedAt || endedAt, endedAt, timer.durationSeconds, actual, "ended");
-        pendingConfirm = null;
-        closeConfirm();
+        if (fromFloat) pipConfirm = null;
+        else {
+          pendingConfirm = null;
+          closeConfirm();
+        }
         performAfterFocusExit();
         if (created) toast("已保存中途专注 " + durationText(Math.max(1, Math.round(actual))));
         if (page === "history") renderHistory();
@@ -997,6 +1031,7 @@
           : timer.status === "paused"
             ? "已暂停 · 专注 | 番茄todo"
             : "番茄todo · 极简专注计时";
+        renderFloatingTimer();
       }
 
       function renderTimer() {
@@ -1116,6 +1151,7 @@
           state.settings[config.setting] = minutes;
           timer.durationSeconds = nextSeconds;
           timer.remainingSeconds = nextSeconds;
+          timer.roundCompleted = false;
         }
         closeDurationEditor(false);
         saveState();
@@ -1160,6 +1196,7 @@
           const duration = value * 60;
           timer.durationSeconds = duration;
           timer.remainingSeconds = duration;
+          timer.roundCompleted = false;
         }
         saveState();
         renderTimer();
@@ -1287,6 +1324,224 @@
         ).join("");
       }
 
+      const FLOATING_STYLES = `
+        :root {
+          --bg: #f8e8d0; --panel: #fbeddb; --quiet: #f1d8ba; --border: #e4be98;
+          --text: #3b251e; --muted: #68483a; --accent: #d9584b; --accent-hover: #e86b5d;
+          --accent-ink: #fff8ee; --success: #6fa644; --track: #e8cdb0;
+        }
+        * { box-sizing: border-box; }
+        html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; background: var(--bg); color: var(--text); }
+        body { font-family: "PingFang SC", "Microsoft YaHei", sans-serif; }
+        button { font: inherit; color: inherit; }
+        button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+        [hidden] { display: none !important; }
+        .pip-shell { position: relative; width: 100%; height: 100%; min-height: 150px; padding: 10px 12px 11px; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: 5px; }
+        .pip-head { min-width: 0; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+        .pip-status { min-width: 0; display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: 11px; white-space: nowrap; }
+        .pip-dot { width: 7px; height: 7px; flex: none; border-radius: 50%; background: var(--accent); }
+        .pip-shell.completed .pip-dot { background: var(--success); }
+        .pip-today { color: var(--muted); font-size: 9px; white-space: nowrap; }
+        .pip-today strong { color: var(--text); font-family: ui-monospace, Consolas, monospace; font-size: 10px; font-weight: 600; }
+        .pip-center { min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; }
+        .pip-time { color: var(--text); font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace; font-size: 46px; line-height: .95; font-weight: 500; letter-spacing: -.06em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+        .pip-shell.completed .pip-time { color: var(--success); }
+        .pip-track { width: min(230px, 84%); height: 5px; overflow: hidden; border-radius: 5px; background: var(--track); }
+        .pip-progress { display: block; width: 0; height: 100%; border-radius: inherit; background: var(--accent); transition: width 180ms linear; }
+        .pip-shell.completed .pip-progress { background: var(--success); }
+        .pip-actions { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 7px; }
+        .pip-button { min-height: 34px; padding: 7px 13px; border: 1px solid var(--border); border-radius: 3px; background: var(--panel); color: var(--text); font-size: 11px; font-weight: 600; white-space: nowrap; }
+        .pip-button:hover { border-color: var(--accent); color: var(--accent); }
+        .pip-button.primary { border-color: var(--accent); background: var(--accent); color: var(--accent-ink); }
+        .pip-button.primary:hover { border-color: var(--accent-hover); background: var(--accent-hover); color: var(--accent-ink); }
+        .pip-button.end { color: var(--muted); }
+        .pip-confirm { position: absolute; z-index: 3; inset: 0; padding: 15px 16px; display: flex; flex-direction: column; justify-content: center; gap: 11px; background: var(--panel); border: 1px solid var(--border); }
+        .pip-confirm p { margin: 0; color: var(--text); font-family: "Songti SC", "SimSun", serif; font-size: 15px; line-height: 1.55; text-align: center; }
+        .pip-confirm-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+      `;
+
+      const FLOATING_BODY = `
+        <div class="pip-shell" id="pipShell">
+          <header class="pip-head">
+            <div class="pip-status" id="pipStatus" aria-live="polite" aria-atomic="true"><span class="pip-dot" aria-hidden="true"></span><span id="pipStatusText">待开始</span></div>
+            <div class="pip-today">今日累计 <strong id="pipToday">0 秒</strong></div>
+          </header>
+          <main class="pip-center">
+            <div class="pip-time" id="pipTime" aria-live="off">25:00</div>
+            <div class="pip-track" id="pipTrack" role="progressbar" aria-label="本轮进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i class="pip-progress" id="pipProgress"></i></div>
+          </main>
+          <footer class="pip-actions">
+            <button class="pip-button primary" id="pipPrimary" type="button">开始专注</button>
+            <button class="pip-button end" id="pipEnd" type="button" hidden>结束本轮</button>
+          </footer>
+          <section class="pip-confirm" id="pipConfirm" role="alertdialog" aria-modal="true" aria-labelledby="pipConfirmText" hidden>
+            <p id="pipConfirmText"></p>
+            <div class="pip-confirm-actions">
+              <button class="pip-button" id="pipContinue" type="button">继续专注</button>
+              <button class="pip-button primary" id="pipConfirmEnd" type="button">结束并记录</button>
+            </div>
+          </section>
+        </div>
+      `;
+
+      function floatingSupported() {
+        const mobile = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
+        return !mobile && window.isSecureContext !== false && Boolean(window.documentPictureInPicture && typeof window.documentPictureInPicture.requestWindow === "function");
+      }
+
+      function updateFloatingButton() {
+        const button = $("#openFloating");
+        const supported = floatingSupported();
+        button.hidden = !supported;
+        button.disabled = pipOpening;
+        button.textContent = pipOpening ? "正在打开…" : pipWindow && !pipWindow.closed ? "显示浮窗" : "打开浮窗";
+      }
+
+      function floatingMinuteLabel(seconds) {
+        const value = Math.max(.1, Math.floor((Math.max(0, seconds) / 60) * 10) / 10);
+        return Number.isInteger(value) ? String(value) : value.toFixed(1);
+      }
+
+      function floatingTodayTotal() {
+        const today = dateKey(new Date());
+        return state.records
+          .filter((record) => record.date === today)
+          .reduce((total, record) => total + record.actualFocusSeconds, 0);
+      }
+
+      function renderFloatingTimer(focusConfirm) {
+        if (!pipWindow || pipWindow.closed || !pipRefs) return;
+        const timer = state.timer;
+        const refs = pipRefs;
+        const remaining = currentRemaining();
+        const completed = Boolean(timer.roundCompleted && timer.status === "idle");
+        const running = timer.status === "running";
+        const paused = timer.status === "paused";
+        refs.shell.classList.toggle("completed", completed);
+        refs.statusText.textContent = completed ? "本轮已完成" : running ? "正在专注" : paused ? "已暂停" : "待开始";
+        refs.time.textContent = clock(remaining);
+        refs.today.textContent = durationText(floatingTodayTotal());
+        const elapsed = Math.max(0, Math.min(timer.durationSeconds, timer.durationSeconds - remaining));
+        const progress = timer.durationSeconds ? Math.round((elapsed / timer.durationSeconds) * 100) : 0;
+        refs.progress.style.width = progress + "%";
+        refs.track.setAttribute("aria-valuenow", String(progress));
+        refs.track.setAttribute("aria-valuetext", "已完成 " + progress + "%");
+        refs.primary.textContent = completed ? "开始新一轮" : running ? "暂停" : paused ? "继续" : "开始专注";
+        const actual = effectiveActualFocus();
+        const canEnd = !completed && timer.status !== "idle" && timer.sessionId && actual >= 1;
+        refs.end.hidden = !canEnd;
+        if (pipConfirm) {
+          const current = effectiveActualFocus();
+          if (current < 1) pipConfirm = null;
+          else refs.confirmText.textContent = "结束本轮并记录已完成的 " + floatingMinuteLabel(current) + " 分钟吗？";
+        }
+        if (pipConfirm) {
+          refs.confirm.hidden = false;
+          if (focusConfirm) refs.confirmContinue.focus();
+        } else {
+          refs.confirm.hidden = true;
+        }
+      }
+
+      function moveTickScheduler(host) {
+        if (tickHandle !== null) {
+          try { tickHost.clearInterval(tickHandle); } catch (error) {}
+        }
+        tickHost = host || window;
+        tickHandle = tickHost.setInterval(tick, 500);
+      }
+
+      function bindFloatingWindow(win) {
+        const doc = win.document;
+        const style = doc.createElement("style");
+        style.textContent = FLOATING_STYLES;
+        doc.head.textContent = "";
+        const meta = doc.createElement("meta");
+        meta.name = "viewport";
+        meta.content = "width=device-width, initial-scale=1";
+        doc.head.appendChild(meta);
+        doc.head.appendChild(style);
+        doc.title = "专注浮窗";
+        doc.body.innerHTML = FLOATING_BODY;
+        pipRefs = {
+          shell: doc.querySelector("#pipShell"),
+          statusText: doc.querySelector("#pipStatusText"),
+          time: doc.querySelector("#pipTime"),
+          today: doc.querySelector("#pipToday"),
+          track: doc.querySelector("#pipTrack"),
+          progress: doc.querySelector("#pipProgress"),
+          primary: doc.querySelector("#pipPrimary"),
+          end: doc.querySelector("#pipEnd"),
+          confirm: doc.querySelector("#pipConfirm"),
+          confirmText: doc.querySelector("#pipConfirmText"),
+          confirmContinue: doc.querySelector("#pipContinue"),
+          confirmEnd: doc.querySelector("#pipConfirmEnd")
+        };
+        pipRefs.primary.addEventListener("click", () => {
+          if (pipWindow && !pipWindow.closed) startOrResume();
+        });
+        pipRefs.end.addEventListener("click", () => {
+          if (pipWindow && !pipWindow.closed) exitFocus(true);
+        });
+        pipRefs.confirmContinue.addEventListener("click", () => {
+          pipConfirm = null;
+          renderFloatingTimer();
+          if (pipRefs) pipRefs.primary.focus();
+        });
+        pipRefs.confirmEnd.addEventListener("click", () => {
+          if (!pipConfirm) return;
+          confirmFocusExit(true);
+          renderFloatingTimer();
+        });
+        doc.addEventListener("keydown", (event) => {
+          if (event.key === "Escape" && pipConfirm) {
+            event.preventDefault();
+            pipConfirm = null;
+            renderFloatingTimer();
+            if (pipRefs) pipRefs.primary.focus();
+          }
+        });
+        win.addEventListener("pagehide", () => {
+          if (pipWindow !== win) return;
+          pipWindow = null;
+          pipRefs = null;
+          pipConfirm = null;
+          moveTickScheduler(window);
+          updateFloatingButton();
+        });
+        win.addEventListener("focus", tick);
+        win.addEventListener("resize", () => renderFloatingTimer());
+      }
+
+      async function openFloatingTimer() {
+        if (!floatingSupported()) return;
+        if (pipWindow && !pipWindow.closed) {
+          try { pipWindow.focus(); } catch (error) {}
+          renderFloatingTimer();
+          return;
+        }
+        if (pipOpening) return;
+        pipOpening = true;
+        updateFloatingButton();
+        try {
+          const win = await window.documentPictureInPicture.requestWindow({ width: 320, height: 180 });
+          pipWindow = win;
+          pipConfirm = null;
+          bindFloatingWindow(win);
+          moveTickScheduler(win);
+          renderFloatingTimer();
+          tick();
+        } catch (error) {
+          pipWindow = null;
+          pipRefs = null;
+          pipConfirm = null;
+          toast("无法打开专注浮窗，请确认使用最新版 Chrome 或 Edge。");
+        } finally {
+          pipOpening = false;
+          updateFloatingButton();
+        }
+      }
+
       function switchPage(nextPage) {
         if (nextPage === page) return;
         pageScroll[page] = window.scrollY;
@@ -1310,6 +1565,7 @@
       $("#resetButton").addEventListener("click", resetCurrent);
       $("#skipButton").addEventListener("click", skipCurrent);
       $("#openDuration").addEventListener("click", openDurationEditor);
+      $("#openFloating").addEventListener("click", openFloatingTimer);
       $("#openSettings").addEventListener("click", () => openSettings(true));
       $("#closeSettings").addEventListener("click", () => openSettings(false));
       $("#drawerBackdrop").addEventListener("click", () => openSettings(false));
@@ -1376,13 +1632,14 @@
 
       document.addEventListener("visibilitychange", tick);
       window.addEventListener("focus", tick);
-      setInterval(tick, 500);
+      moveTickScheduler(window);
 
       $("#headerDate").textContent = longDate(dateKey(new Date()));
       $("#headerMeta").textContent = "本地记录 · 自动保存";
       syncSettingsFields();
       renderTimer();
       renderHistory();
+      updateFloatingButton();
       saveState();
       tick();
     })();
