@@ -566,7 +566,10 @@
     "use strict";
     (function () {
       const STORAGE_KEY = "liubai-tomato-standalone:v1";
+      const STORAGE_BACKUP_KEY = STORAGE_KEY + ":recovery";
       const DAY_MS = 86400000;
+      let stateStorageBlocked = false;
+      let storageIssueAnnounced = false;
       const MODE_CONFIG = {
         focus: { label: "专注", min: 1, max: 120, quick: [15, 25, 45, 60], setting: "focusMinutes" }
       };
@@ -611,6 +614,8 @@
       function defaultState() {
         return {
           version: 2,
+          settingsUpdatedAt: 0,
+          recordsClearedAt: 0,
           settings: {
             focusMinutes: 25,
             soundEnabled: true,
@@ -626,7 +631,8 @@
             startedAt: null,
             activeStartedAt: null,
             actualFocusSeconds: 0,
-            roundCompleted: false
+            roundCompleted: false,
+            updatedAt: 0
           },
           records: []
         };
@@ -671,6 +677,7 @@
             durationSeconds: focusDefault,
             remainingSeconds: focusDefault
           });
+          timer.updatedAt = Math.max(0, Number(oldTimer.updatedAt) || 0);
           if (oldTimer.mode === "focus") {
             timer.status = ["idle", "running", "paused"].includes(oldTimer.status) ? oldTimer.status : "idle";
             timer.durationSeconds = clamp(oldTimer.durationSeconds || settingDuration("focus", settings), 1, 7200);
@@ -687,7 +694,14 @@
             }
           }
           const records = Array.isArray(raw.records) ? raw.records.map(normalizeRecord).filter(Boolean) : [];
-          return { version: 2, settings, timer, records };
+          return {
+            version: 2,
+            settingsUpdatedAt: Math.max(0, Number(raw.settingsUpdatedAt) || 0),
+            recordsClearedAt: Math.max(0, Number(raw.recordsClearedAt) || 0),
+            settings,
+            timer,
+            records
+          };
         }
 
         // Migrate legacy dashboard data. Only focus history and focus timer state survive.
@@ -702,7 +716,7 @@
           const status = ["idle", "running", "paused"].includes(oldTimer.status) ? oldTimer.status : "idle";
           let remaining = clamp(oldTimer.remainingSeconds || durationSeconds, 0, durationSeconds);
           const endsAt = Number(oldTimer.endsAt) > 0 ? Number(oldTimer.endsAt) : null;
-          if (status === "running" && endsAt) remaining = Math.max(0, Math.ceil((endsAt - Date.now()) / 1000));
+          if (status === "running" && endsAt) remaining = Math.max(0, (endsAt - Date.now()) / 1000);
           Object.assign(timer, {
             status: status === "running" && !endsAt ? "idle" : status,
             durationSeconds,
@@ -715,15 +729,44 @@
           });
         }
         const records = Array.isArray(raw.focusRecords) ? raw.focusRecords.map(normalizeRecord).filter(Boolean) : [];
-        return { version: 2, settings, timer, records };
+        return {
+          version: 2,
+          settingsUpdatedAt: 0,
+          recordsClearedAt: 0,
+          settings,
+          timer,
+          records
+        };
+      }
+
+      function backupCorruptStorage(raw, error) {
+        stateStorageBlocked = true;
+        try {
+          if (raw !== null && localStorage.getItem(STORAGE_BACKUP_KEY) !== raw) {
+            localStorage.setItem(STORAGE_BACKUP_KEY, raw);
+          }
+        } catch (backupError) {
+          console.warn("损坏的本地数据备份失败。", backupError);
+        }
+        console.warn("本地数据读取失败，已保留原始数据并暂不自动覆盖。", error);
+      }
+
+      function parseStoredState(raw) {
+        const parsed = JSON.parse(raw);
+        if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+          throw new Error("本地数据格式无效。");
+        }
+        return migrate(parsed);
       }
 
       function loadState() {
+        let raw = null;
         try {
-          const raw = localStorage.getItem(STORAGE_KEY);
-          return raw ? migrate(JSON.parse(raw)) : defaultState();
+          raw = localStorage.getItem(STORAGE_KEY);
+          if (raw === null) return defaultState();
+          return parseStoredState(raw);
         } catch (error) {
-          console.warn("本地数据读取失败，已使用默认设置。", error);
+          backupCorruptStorage(raw, error);
           return defaultState();
         }
       }
@@ -743,13 +786,101 @@
       let tickHost = window;
       const pageScroll = { timer: 0, history: 0 };
 
+      function nextStamp(previous) {
+        return Math.max(Date.now(), (Number(previous) || 0) + 1);
+      }
+
+      function touchTimer() {
+        state.timer.updatedAt = nextStamp(state.timer.updatedAt);
+      }
+
+      function touchSettings() {
+        state.settingsUpdatedAt = nextStamp(state.settingsUpdatedAt);
+      }
+
+      function mergeStoredState(remote) {
+        const local = state;
+        const remoteSettingsAt = Math.max(0, Number(remote.settingsUpdatedAt) || 0);
+        const localSettingsAt = Math.max(0, Number(local.settingsUpdatedAt) || 0);
+        const remoteTimerAt = Math.max(0, Number(remote.timer && remote.timer.updatedAt) || 0);
+        const localTimerAt = Math.max(0, Number(local.timer && local.timer.updatedAt) || 0);
+        const clearedAt = Math.max(
+          Math.max(0, Number(remote.recordsClearedAt) || 0),
+          Math.max(0, Number(local.recordsClearedAt) || 0)
+        );
+        const records = new Map();
+        [remote.records || [], local.records || []].forEach((list) => {
+          list.forEach((record) => {
+            if (!record || !record.sessionId) return;
+            const endedMs = Date.parse(record.endedAt);
+            if (!Number.isFinite(endedMs) || endedMs <= clearedAt) return;
+            const key = record.sessionId || record.id;
+            const existing = records.get(key);
+            if (!existing || String(record.endedAt) > String(existing.endedAt)) records.set(key, record);
+          });
+        });
+        state.settingsUpdatedAt = Math.max(remoteSettingsAt, localSettingsAt);
+        state.recordsClearedAt = clearedAt;
+        state.settings = Object.assign({}, remoteSettingsAt > localSettingsAt ? remote.settings : local.settings);
+        state.timer = Object.assign({}, remoteTimerAt > localTimerAt ? remote.timer : local.timer);
+        state.records = Array.from(records.values()).sort((a, b) => String(a.endedAt).localeCompare(String(b.endedAt)));
+      }
+
+      function announceStorageIssue() {
+        if (storageIssueAnnounced) return;
+        storageIssueAnnounced = true;
+        toast("本地数据读取异常，已保留原始数据，当前更改暂不自动保存。");
+      }
+
       function saveState() {
+        if (stateStorageBlocked) {
+          announceStorageIssue();
+          return false;
+        }
         try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw !== null) {
+            let remote;
+            try {
+              remote = parseStoredState(raw);
+            } catch (error) {
+              backupCorruptStorage(raw, error);
+              announceStorageIssue();
+              return false;
+            }
+            mergeStoredState(remote);
+          }
           localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+          return true;
         } catch (error) {
           console.warn("本地保存失败。", error);
           toast("本地保存失败，请检查浏览器存储空间。");
+          return false;
         }
+      }
+
+      function applyStorageSnapshot(raw) {
+        if (raw === null) {
+          state = defaultState();
+        } else {
+          try {
+            state = parseStoredState(raw);
+          } catch (error) {
+            backupCorruptStorage(raw, error);
+            announceStorageIssue();
+            return;
+          }
+        }
+        stateStorageBlocked = false;
+        if (pendingConfirm && pendingConfirm.type === "focus-exit" && state.timer.sessionId !== pendingConfirm.sessionId) {
+          closeConfirm(false);
+        }
+        if (pipConfirm && state.timer.sessionId !== pipConfirm.sessionId) pipConfirm = null;
+        renderTimer();
+        renderHistory();
+        syncSettingsFields();
+        updateFloatingButton();
+        renderFloatingTimer();
       }
 
       function toast(message) {
@@ -767,7 +898,7 @@
       function currentRemaining(now) {
         const timer = state.timer;
         return timer.status === "running" && timer.endsAt
-          ? Math.max(0, Math.ceil((timer.endsAt - (now || Date.now())) / 1000))
+          ? Math.max(0, (timer.endsAt - (now || Date.now())) / 1000)
           : Math.max(0, timer.remainingSeconds);
       }
 
@@ -824,6 +955,7 @@
         state.timer.activeStartedAt = null;
         state.timer.actualFocusSeconds = 0;
         state.timer.roundCompleted = false;
+        touchTimer();
       }
 
       function playChime() {
@@ -863,6 +995,7 @@
         const created = addRecord(sessionId, timer.startedAt || new Date(endedAtMs - plannedSeconds * 1000).toISOString(), endedAt, plannedSeconds, plannedSeconds, "completed");
         resetRoundState("focus", "idle");
         timer.roundCompleted = true;
+        touchTimer();
         if (created) {
           playChime();
           sendNotification("专注完成", "本轮专注已经保存到历史记录。");
@@ -882,12 +1015,13 @@
         if (timer.status === "running") {
           if (timer.endsAt && now >= timer.endsAt) { completeRound(); return; }
           if (timer.mode === "focus") settleFocus(now);
-          const remaining = timer.endsAt ? Math.max(0, Math.ceil((timer.endsAt - now) / 1000)) : timer.remainingSeconds;
+          const remaining = timer.endsAt ? Math.max(0, (timer.endsAt - now) / 1000) : timer.remainingSeconds;
           if (remaining <= 0) { completeRound(); return; }
           timer.remainingSeconds = remaining;
           timer.status = "paused";
           timer.endsAt = null;
           timer.activeStartedAt = null;
+          touchTimer();
           saveState();
           renderTimer();
           return;
@@ -900,13 +1034,16 @@
           timer.durationSeconds = settingDuration(timer.mode, state.settings);
           timer.remainingSeconds = timer.durationSeconds;
         }
-        const remaining = Math.max(1, timer.remainingSeconds || timer.durationSeconds);
+        const storedRemaining = Number(timer.remainingSeconds);
+        const remaining = Number.isFinite(storedRemaining) ? Math.max(0, storedRemaining) : timer.durationSeconds;
+        if (remaining <= 0.001) { completeRound(); return; }
         timer.remainingSeconds = remaining;
         timer.status = "running";
         timer.endsAt = now + remaining * 1000;
         timer.activeStartedAt = now;
         openSettings(false);
         closeDurationEditor(false);
+        touchTimer();
         saveState();
         renderTimer();
       }
@@ -1147,11 +1284,14 @@
             timer.endsAt = now + timer.remainingSeconds * 1000;
             timer.activeStartedAt = timer.mode === "focus" ? now : null;
           }
+          touchTimer();
         } else {
           state.settings[config.setting] = minutes;
           timer.durationSeconds = nextSeconds;
           timer.remainingSeconds = nextSeconds;
           timer.roundCompleted = false;
+          touchSettings();
+          touchTimer();
         }
         closeDurationEditor(false);
         saveState();
@@ -1191,12 +1331,14 @@
           return;
         }
         state.settings[key] = value;
+        touchSettings();
         const timer = state.timer;
         if (timer.status === "idle" && key === "focusMinutes") {
           const duration = value * 60;
           timer.durationSeconds = duration;
           timer.remainingSeconds = duration;
           timer.roundCompleted = false;
+          touchTimer();
         }
         saveState();
         renderTimer();
@@ -1211,12 +1353,14 @@
         }
         if (!checked) {
           state.settings.notificationsEnabled = false;
+          touchSettings();
           saveState();
           updatePermissionStatus();
           return;
         }
         if (Notification.permission === "granted") {
           state.settings.notificationsEnabled = true;
+          touchSettings();
           saveState();
           syncSettingsFields();
           return;
@@ -1229,6 +1373,7 @@
         }
         Notification.requestPermission().then((permission) => {
           state.settings.notificationsEnabled = permission === "granted";
+          touchSettings();
           saveState();
           syncSettingsFields();
           toast(permission === "granted" ? "浏览器通知已开启。" : "未获得通知权限。");
@@ -1284,6 +1429,7 @@
       }
 
       function clearAllRecords() {
+        state.recordsClearedAt = nextStamp(state.recordsClearedAt);
         state.records = [];
         pendingConfirm = null;
         closeConfirm();
@@ -1571,6 +1717,7 @@
       $("#drawerBackdrop").addEventListener("click", () => openSettings(false));
       $("#soundEnabled").addEventListener("change", (event) => {
         state.settings.soundEnabled = event.target.checked;
+        touchSettings();
         saveState();
       });
       $("#notificationsEnabled").addEventListener("change", (event) => onNotificationToggle(event.target.checked));
@@ -1632,6 +1779,10 @@
 
       document.addEventListener("visibilitychange", tick);
       window.addEventListener("focus", tick);
+      window.addEventListener("storage", (event) => {
+        if (event.key === STORAGE_KEY) applyStorageSnapshot(event.newValue);
+        else if (event.key === null) applyStorageSnapshot(null);
+      });
       moveTickScheduler(window);
 
       $("#headerDate").textContent = longDate(dateKey(new Date()));

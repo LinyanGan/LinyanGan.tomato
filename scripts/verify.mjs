@@ -3,6 +3,7 @@ import { chromium } from "playwright-core";
 
 const baseUrl = process.env.TOMATO_URL || "http://127.0.0.1:5174/tomato.html";
 const chromePath = process.env.CHROME_PATH || "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe";
+const STORAGE_KEY = "liubai-tomato-standalone:v1";
 const browser = await chromium.launch({ executablePath: chromePath, headless: true });
 const context = await browser.newContext({ viewport: { width: 1280, height: 860 } });
 const page = await context.newPage();
@@ -19,8 +20,9 @@ context.on("page", (child) => {
   child.on("pageerror", (error) => errors.push(`floating: ${error.message}`));
 });
 
-const readState = () => page.evaluate(() =>
-  JSON.parse(localStorage.getItem("liubai-tomato-standalone:v1")),
+const readState = () => page.evaluate((key) =>
+  JSON.parse(localStorage.getItem(key)),
+  STORAGE_KEY,
 );
 
 try {
@@ -42,12 +44,31 @@ try {
   assert.equal(state.timer.status, "idle");
 
   await page.locator("#primaryButton").click();
-  await page.waitForTimeout(1200);
+  await page.waitForTimeout(350);
   await page.locator("#primaryButton").click();
-  const pausedActual = (await readState()).timer.actualFocusSeconds;
+  state = await readState();
+  assert.equal(state.timer.status, "paused");
+  const firstRemaining = state.timer.remainingSeconds;
+  const firstActual = state.timer.actualFocusSeconds;
+  assert.ok(firstRemaining < 59.95 && firstRemaining > 0, "pause keeps fractional remaining time");
+  assert.ok(firstActual > 0);
+  await page.waitForTimeout(300);
+  state = await readState();
+  assert.equal(state.timer.remainingSeconds, firstRemaining);
+  assert.equal(state.timer.actualFocusSeconds, firstActual);
+
+  await page.locator("#primaryButton").click();
+  await page.waitForTimeout(1000);
+  await page.locator("#primaryButton").click();
+  state = await readState();
+  const pausedActual = state.timer.actualFocusSeconds;
+  const pausedRemaining = state.timer.remainingSeconds;
   assert.ok(pausedActual >= 1);
+  assert.ok(pausedRemaining < firstRemaining - 0.5, "resume does not round up the remaining time");
   await page.waitForTimeout(900);
-  assert.equal((await readState()).timer.actualFocusSeconds, pausedActual);
+  state = await readState();
+  assert.equal(state.timer.actualFocusSeconds, pausedActual);
+  assert.equal(state.timer.remainingSeconds, pausedRemaining);
 
   await page.locator("#primaryButton").click();
   await page.waitForTimeout(400);
@@ -141,6 +162,112 @@ try {
     await page.locator("html").evaluate((node) => node.scrollWidth <= node.clientWidth),
     true,
   );
+
+  // Multi-tab merge and storage synchronization
+  const multiContext = await browser.newContext({ viewport: { width: 1280, height: 860 } });
+  const multiErrors = [];
+  const watchPage = (target) => {
+    target.on("console", (message) => {
+      if (message.type() === "error") multiErrors.push(message.text());
+    });
+    target.on("pageerror", (error) => multiErrors.push(error.message));
+  };
+  try {
+    const tabA = await multiContext.newPage();
+    watchPage(tabA);
+    await tabA.goto(baseUrl, { waitUntil: "networkidle" });
+    await tabA.evaluate(() => localStorage.clear());
+    await tabA.reload({ waitUntil: "networkidle" });
+
+    const tabB = await multiContext.newPage();
+    watchPage(tabB);
+    await tabB.goto(baseUrl, { waitUntil: "networkidle" });
+
+    await tabB.evaluate((key) => {
+      const remote = JSON.parse(localStorage.getItem(key));
+      const endedAt = new Date();
+      const pad = (value) => String(value).padStart(2, "0");
+      const date = endedAt.getFullYear() + "-" + pad(endedAt.getMonth() + 1) + "-" + pad(endedAt.getDate());
+      remote.records.push({
+        id: "focus-sync-merge",
+        sessionId: "sync-merge",
+        startedAt: new Date(endedAt.getTime() - 5000).toISOString(),
+        endedAt: endedAt.toISOString(),
+        plannedSeconds: 60,
+        actualFocusSeconds: 5,
+        status: "ended",
+        date
+      });
+      localStorage.setItem(key, JSON.stringify(remote));
+    }, STORAGE_KEY);
+    await tabA.waitForFunction((key) => {
+      const stored = JSON.parse(localStorage.getItem(key));
+      return stored.records.some((record) => record.sessionId === "sync-merge");
+    }, STORAGE_KEY);
+
+    await tabB.locator("#openSettings").click();
+    await tabB.locator("#soundEnabled").setChecked(false);
+    await tabB.waitForTimeout(120);
+    const merged = await tabB.evaluate((key) => JSON.parse(localStorage.getItem(key)), STORAGE_KEY);
+    assert.equal(merged.records.some((record) => record.sessionId === "sync-merge"), true);
+    assert.equal(merged.settings.soundEnabled, false);
+    await tabB.locator("#closeSettings").click();
+
+    await tabA.locator(".main-nav [data-nav=history]").click();
+    await tabA.waitForFunction(() => document.querySelectorAll(".record-row").length === 1);
+    assert.equal(await tabA.locator(".record-row").count(), 1);
+    await tabA.locator(".main-nav [data-nav=timer]").click();
+    await tabA.locator("#primaryButton").click();
+    await tabB.waitForFunction(() => document.querySelector("#primaryButton").textContent === "暂停");
+    await tabB.locator("#primaryButton").click();
+    await tabA.waitForFunction(() => document.querySelector("#primaryButton").textContent === "继续");
+    assert.equal(
+      await tabA.evaluate((key) => JSON.parse(localStorage.getItem(key)).timer.status, STORAGE_KEY),
+      "paused",
+    );
+
+    await tabA.locator("#openSettings").click();
+    await tabA.locator("#clearRecordsButton").click();
+    await tabA.locator("#acceptConfirm").click();
+    await tabA.locator("#acceptConfirm").click();
+    await tabA.waitForTimeout(100);
+    const cleared = await tabA.evaluate((key) => JSON.parse(localStorage.getItem(key)).records, STORAGE_KEY);
+    assert.equal(cleared.length, 0);
+    assert.deepEqual(multiErrors, []);
+  } finally {
+    await multiContext.close();
+  }
+
+  // Corrupt storage is backed up and never overwritten automatically
+  const corruptContext = await browser.newContext({ viewport: { width: 1280, height: 860 } });
+  const corruptErrors = [];
+  try {
+    const corruptPage = await corruptContext.newPage();
+    corruptPage.on("console", (message) => {
+      if (message.type() === "error") corruptErrors.push(message.text());
+    });
+    corruptPage.on("pageerror", (error) => corruptErrors.push(error.message));
+    await corruptPage.goto(baseUrl, { waitUntil: "networkidle" });
+    await corruptPage.evaluate((key) => localStorage.setItem(key, "{broken-json"), STORAGE_KEY);
+    await corruptPage.reload({ waitUntil: "networkidle" });
+    const preserved = await corruptPage.evaluate((key) => ({
+      raw: localStorage.getItem(key),
+      backup: localStorage.getItem(key + ":recovery"),
+      digits: document.querySelector("#timerDigits").textContent
+    }), STORAGE_KEY);
+    assert.equal(preserved.raw, "{broken-json");
+    assert.equal(preserved.backup, "{broken-json");
+    assert.equal(preserved.digits, "25:00");
+
+    await corruptPage.locator("#primaryButton").click();
+    await corruptPage.waitForTimeout(300);
+    assert.equal(await corruptPage.evaluate((key) => localStorage.getItem(key), STORAGE_KEY), "{broken-json");
+    assert.equal(await corruptPage.evaluate((key) => localStorage.getItem(key + ":recovery"), STORAGE_KEY), "{broken-json");
+    assert.deepEqual(corruptErrors, []);
+  } finally {
+    await corruptContext.close();
+  }
+
   assert.deepEqual(errors, []);
   console.log(JSON.stringify({
     status: "ok",
@@ -149,9 +276,12 @@ try {
       "no removed dashboard features",
       "idle duration adjustment updates defaults",
       "pause time excluded from focus",
+      "pause/resume preserves fractional remaining time",
       "manual end saves actual focus seconds",
       "normal completion saves planned focus once and survives reload",
       "history row and totals match stored records",
+      "multiple tabs merge records and synchronize timer state",
+      "corrupt storage is backed up and protected from overwrite",
       "Document Picture-in-Picture timer, pause, resume and confirmed end stay in sync",
       "mobile has no horizontal overflow",
       "no console errors",
