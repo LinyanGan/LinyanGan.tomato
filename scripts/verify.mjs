@@ -30,10 +30,22 @@ try {
   await page.evaluate(() => localStorage.clear());
   await page.reload({ waitUntil: "networkidle" });
 
-  assert.deepEqual(await page.locator(".main-nav button").allTextContents(), ["计时", "历史"]);
+  assert.deepEqual(await page.locator(".main-nav button").allTextContents(), ["首页", "计时", "历史"]);
   const visibleText = await page.locator("body").innerText();
   assert.equal(/今日计划|待办|复盘|统计|热力图|关联任务|主题切换|导入 JSON|导出 JSON|短休息|长休息|休息间隔/.test(visibleText), false);
+  assert.equal(/有效专注|有效记录|实际有效/.test(visibleText), false);
+  assert.equal(await page.locator("#homePage").isVisible(), true);
+  assert.equal(await page.locator("#timerPage").isVisible(), false);
+  assert.equal(await page.locator("#homeTodayTotal").innerText(), "00:00");
+  assert.equal(await page.locator("#homeTodayCount").innerText(), "0 次专注");
+  assert.equal(await page.locator(".home-btn.primary").isVisible(), true);
+  assert.equal(await page.locator(".home-btn.secondary").isVisible(), true);
+  await page.locator(".home-btn.primary").click();
+  await page.locator("#timerPage").waitFor();
+  assert.equal(await page.locator("#homePage").isVisible(), false);
   assert.equal(await page.locator("#timerDigits").innerText(), "25:00");
+  assert.equal(await page.locator("#timerTodayTotal").innerText(), "00:00");
+  assert.equal(await page.locator("#timerSideStatus").innerText(), "待开始");
 
   await page.locator("#openDuration").click();
   await page.locator("#durationMinutes").fill("1");
@@ -82,9 +94,11 @@ try {
   assert.ok(state.records[0].actualFocusSeconds < state.records[0].plannedSeconds);
 
   await page.locator(".main-nav [data-nav=history]").click();
-  await page.locator(".record-row").waitFor();
-  assert.equal(await page.locator(".record-row").count(), 1);
-  assert.match(await page.locator(".history-group-total").innerText(), /合计/);
+  await page.locator(".day-row").waitFor();
+  assert.equal(await page.locator(".day-row").count(), 1);
+  assert.equal(await page.locator("#historySummary").isVisible(), true);
+  assert.equal(await page.locator(".day-row .mini-ring").isVisible(), true);
+  assert.match(await page.locator(".directory-head").innerText(), /按日期查看/);
   const stateTotal = state.records.reduce(
     (total, record) => total + record.actualFocusSeconds,
     0,
@@ -93,6 +107,17 @@ try {
     await page.locator("#todayTotal").innerText(),
     stateTotal < 60 ? `${stateTotal} 秒` : `${Math.floor(stateTotal / 60)} 分钟${stateTotal % 60 ? ` ${stateTotal % 60} 秒` : ""}`,
   );
+  await page.locator(".day-row").click();
+  await page.locator(".timeline-item").waitFor();
+  assert.equal(await page.locator(".timeline-item").count(), 1);
+  assert.equal(await page.locator("#historySummary").isVisible(), false);
+  assert.equal(await page.locator("#historyBack").isVisible(), true);
+  assert.equal(await page.locator(".status-tag").innerText(), "中途结束");
+  assert.match(await page.locator(".bar-labels").innerText(), /专注进度/);
+  assert.equal((await page.locator("#historyPage").innerText()).includes("有效"), false);
+  assert.equal(await page.locator(".progress-fill").evaluate((node) => node.style.width !== ""), true);
+  await page.locator("#historyBack").click();
+  await page.locator(".day-row").waitFor();
 
   await page.locator(".main-nav [data-nav=timer]").click();
   await page.locator("#primaryButton").click();
@@ -113,7 +138,12 @@ try {
   assert.equal((await readState()).records.length, 2);
 
   await page.locator(".main-nav [data-nav=history]").click();
-  assert.equal(await page.locator(".record-row").count(), 2);
+  await page.locator(".day-row").waitFor();
+  assert.equal(await page.locator(".day-row").count(), 1);
+  await page.locator(".day-row").click();
+  await page.locator(".timeline-item").first().waitFor();
+  assert.equal(await page.locator(".timeline-item").count(), 2);
+  assert.equal(await page.locator(".status-tag").filter({ hasText: "正常完成" }).count(), 1);
 
   await page.setViewportSize({ width: 1280, height: 860 });
   await page.locator(".main-nav [data-nav=timer]").click();
@@ -150,7 +180,11 @@ try {
   assert.ok(state.records[2].actualFocusSeconds >= 1);
   assert.ok(state.records[2].actualFocusSeconds < state.records[2].plannedSeconds);
   await page.locator(".main-nav [data-nav=history]").click();
-  assert.equal(await page.locator(".record-row").count(), 3);
+  await page.locator(".day-row").waitFor();
+  assert.equal(await page.locator(".day-row").count(), 1);
+  await page.locator(".day-row").click();
+  await page.locator(".timeline-item").first().waitFor();
+  assert.equal(await page.locator(".timeline-item").count(), 3);
   await floating.close();
   await page.waitForTimeout(120);
   assert.equal(await page.locator("#openFloating").innerText(), "打开浮窗");
@@ -158,10 +192,33 @@ try {
 
   await page.setViewportSize({ width: 390, height: 844 });
   await page.waitForTimeout(80);
-  assert.equal(
-    await page.locator("html").evaluate((node) => node.scrollWidth <= node.clientWidth),
-    true,
-  );
+  const noHorizontalOverflow = () => page.locator("html").evaluate((node) => node.scrollWidth <= node.clientWidth);
+  assert.equal(await noHorizontalOverflow(), true);
+  await page.locator("#historyBack").click();
+  await page.locator(".day-row").waitFor();
+  await page.waitForTimeout(80);
+  assert.equal(await noHorizontalOverflow(), true);
+  await page.locator(".main-nav [data-nav=timer]").click();
+  await page.waitForTimeout(80);
+  assert.equal(await noHorizontalOverflow(), true);
+  await page.locator(".main-nav [data-nav=home]").click();
+  await page.waitForTimeout(80);
+  assert.equal(await noHorizontalOverflow(), true);
+  await page.locator(".main-nav [data-nav=timer]").click();
+  await page.waitForTimeout(80);
+  await page.evaluate(() => {
+    const spacer = document.createElement("div");
+    spacer.id = "verify-scroll-spacer";
+    spacer.style.height = "1400px";
+    document.body.appendChild(spacer);
+    window.scrollTo(0, 700);
+  });
+  await page.waitForTimeout(160);
+  assert.equal(await page.locator(".app-header").evaluate((node) => node.classList.contains("nav-hidden")), true);
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.waitForTimeout(160);
+  assert.equal(await page.locator(".app-header").evaluate((node) => node.classList.contains("nav-hidden")), false);
+  await page.evaluate(() => document.querySelector("#verify-scroll-spacer")?.remove());
 
   // Multi-tab merge and storage synchronization
   const multiContext = await browser.newContext({ viewport: { width: 1280, height: 860 } });
@@ -212,10 +269,12 @@ try {
     assert.equal(merged.records.some((record) => record.sessionId === "sync-merge"), true);
     assert.equal(merged.settings.soundEnabled, false);
     await tabB.locator("#closeSettings").click();
+    await tabB.locator(".main-nav [data-nav=timer]").click();
+    await tabB.locator("#timerPage").waitFor();
 
     await tabA.locator(".main-nav [data-nav=history]").click();
-    await tabA.waitForFunction(() => document.querySelectorAll(".record-row").length === 1);
-    assert.equal(await tabA.locator(".record-row").count(), 1);
+    await tabA.waitForFunction(() => document.querySelectorAll(".day-row").length === 1);
+    assert.equal(await tabA.locator(".day-row").count(), 1);
     await tabA.locator(".main-nav [data-nav=timer]").click();
     await tabA.locator("#primaryButton").click();
     await tabB.waitForFunction(() => document.querySelector("#primaryButton").textContent === "暂停");
@@ -259,6 +318,8 @@ try {
     assert.equal(preserved.backup, "{broken-json");
     assert.equal(preserved.digits, "25:00");
 
+    await corruptPage.locator(".main-nav [data-nav=timer]").click();
+    await corruptPage.locator("#timerPage").waitFor();
     await corruptPage.locator("#primaryButton").click();
     await corruptPage.waitForTimeout(300);
     assert.equal(await corruptPage.evaluate((key) => localStorage.getItem(key), STORAGE_KEY), "{broken-json");
@@ -272,14 +333,18 @@ try {
   console.log(JSON.stringify({
     status: "ok",
     checks: [
-      "two navigation items only",
+      "home, timer and history navigation only",
+      "home page is the default entry and CTAs navigate correctly",
+      "removed effective-focus wording from the interface",
       "no removed dashboard features",
       "idle duration adjustment updates defaults",
       "pause time excluded from focus",
       "pause/resume preserves fractional remaining time",
       "manual end saves actual focus seconds",
       "normal completion saves planned focus once and survives reload",
-      "history row and totals match stored records",
+      "history directory, detail timeline and totals match stored records",
+      "history uses two-level date directory and visual progress bars",
+      "floating navbar hides on scroll down and returns on scroll up",
       "multiple tabs merge records and synchronize timer state",
       "corrupt storage is backed up and protected from overwrite",
       "Document Picture-in-Picture timer, pause, resume and confirmed end stay in sync",
