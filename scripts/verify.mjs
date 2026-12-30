@@ -52,8 +52,18 @@ try {
   await page.locator("#durationMinutes").press("Enter");
   let state = await readState();
   assert.equal(state.settings.focusMinutes, 1);
+  assert.equal(state.settings.dailyPresetMinutes, 120);
   assert.equal(state.timer.durationSeconds, 60);
   assert.equal(state.timer.status, "idle");
+  await page.locator("#openSettings").click();
+  const dailyPresetInput = page.locator('[data-setting="dailyPresetMinutes"]');
+  await dailyPresetInput.fill("30");
+  await dailyPresetInput.blur();
+  await page.waitForTimeout(80);
+  state = await readState();
+  assert.equal(state.settings.dailyPresetMinutes, 30);
+  await page.locator("#closeSettings").click();
+  await page.waitForTimeout(80);
 
   await page.locator("#primaryButton").click();
   await page.waitForTimeout(350);
@@ -89,7 +99,7 @@ try {
   await page.waitForTimeout(80);
   state = await readState();
   assert.equal(state.records.length, 1);
-  assert.equal(state.records[0].status, "ended");
+  assert.equal("status" in state.records[0], false);
   assert.ok(state.records[0].actualFocusSeconds >= 1);
   assert.ok(state.records[0].actualFocusSeconds < state.records[0].plannedSeconds);
 
@@ -112,10 +122,23 @@ try {
   assert.equal(await page.locator(".timeline-item").count(), 1);
   assert.equal(await page.locator("#historySummary").isVisible(), false);
   assert.equal(await page.locator("#historyBack").isVisible(), true);
-  assert.equal(await page.locator(".status-tag").innerText(), "中途结束");
-  assert.match(await page.locator(".bar-labels").innerText(), /专注进度/);
+  assert.equal(await page.locator(".status-tag").count(), 0);
+  assert.equal((await page.locator("#historyPage").innerText()).includes("中途结束"), false);
+  const expectedShare = (state.records[0].actualFocusSeconds / (state.settings.dailyPresetMinutes * 60) * 100).toFixed(1).replace(/\.0$/, "") + "%";
+  assert.equal((await page.locator(".bar-labels").innerText()).trim(), expectedShare);
+  assert.equal((await page.locator(".bar-labels").innerText()).includes("计划"), false);
   assert.equal((await page.locator("#historyPage").innerText()).includes("有效"), false);
-  assert.equal(await page.locator(".progress-fill").evaluate((node) => node.style.width !== ""), true);
+  assert.equal(await page.locator(".progress-fill").evaluate((node) => node.style.width), expectedShare);
+  const firstDate = state.records[0].date;
+  const presetInput = page.locator("#historyPresetInput");
+  assert.equal(await presetInput.inputValue(), "30");
+  await presetInput.fill("5");
+  await presetInput.blur();
+  await page.waitForTimeout(80);
+  const perDayState = await readState();
+  assert.equal(perDayState.dailyPresets[firstDate].minutes, 5);
+  const expectedShare5 = (state.records[0].actualFocusSeconds / (5 * 60) * 100).toFixed(1).replace(/\.0$/, "") + "%";
+  assert.equal((await page.locator(".bar-labels").innerText()).trim(), expectedShare5);
   await page.locator("#historyBack").click();
   await page.locator(".day-row").waitFor();
 
@@ -132,7 +155,7 @@ try {
   await page.waitForTimeout(100);
   state = await readState();
   assert.equal(state.records.length, 2);
-  assert.equal(state.records[1].status, "completed");
+  assert.equal("status" in state.records[1], false);
   assert.equal(state.records[1].actualFocusSeconds, 60);
   await page.reload({ waitUntil: "networkidle" });
   assert.equal((await readState()).records.length, 2);
@@ -143,7 +166,8 @@ try {
   await page.locator(".day-row").click();
   await page.locator(".timeline-item").first().waitFor();
   assert.equal(await page.locator(".timeline-item").count(), 2);
-  assert.equal(await page.locator(".status-tag").filter({ hasText: "正常完成" }).count(), 1);
+  assert.equal(await page.locator(".status-tag").count(), 0);
+  assert.equal((await page.locator("#historyList").innerText()).includes("正常完成"), false);
 
   await page.setViewportSize({ width: 1280, height: 860 });
   await page.locator(".main-nav [data-nav=timer]").click();
@@ -176,7 +200,7 @@ try {
   await page.waitForTimeout(80);
   state = await readState();
   assert.equal(state.records.length, 3);
-  assert.equal(state.records[2].status, "ended");
+  assert.equal("status" in state.records[2], false);
   assert.ok(state.records[2].actualFocusSeconds >= 1);
   assert.ok(state.records[2].actualFocusSeconds < state.records[2].plannedSeconds);
   await page.locator(".main-nav [data-nav=history]").click();
@@ -252,7 +276,6 @@ try {
         endedAt: endedAt.toISOString(),
         plannedSeconds: 60,
         actualFocusSeconds: 5,
-        status: "ended",
         date
       });
       localStorage.setItem(key, JSON.stringify(remote));
