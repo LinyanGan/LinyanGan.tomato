@@ -215,11 +215,9 @@
     @keyframes digit-tick { from { opacity: .55; transform: translateY(2px); } to { opacity: 1; transform: translateY(0); } }
     @keyframes bg-drift { from { transform: translate3d(-1.2%, -0.8%, 0) scale(1); } to { transform: translate3d(1.2%, 0.8%, 0) scale(1.04); } }
     @keyframes grid-breathe { from { opacity: .26; } to { opacity: .42; } }
-    .eyebrow { margin-bottom: 7px; color: var(--accent); font-family: var(--mono); font-size: 8px; letter-spacing: .13em; }
     .page-header { margin: 0 0 14px; padding: 8px 2px 0; display: flex; align-items: flex-end; justify-content: space-between; gap: 18px; }
+    .history-preset-editor { width: 210px; flex: none; }
     .page-header h1 { margin-bottom: 7px; font-size: clamp(28px, 4vw, 38px); line-height: 1.08; letter-spacing: -.025em; }
-    .page-desc { color: var(--muted); font-size: 11px; line-height: 1.7; }
-    .page-note { color: var(--muted); font-family: var(--mono); font-size: 8px; white-space: nowrap; }
     .panel {
       border: 1px solid var(--glass-border);
       background: linear-gradient(145deg, var(--panel-strong), rgba(255, 245, 232, 0.36));
@@ -359,20 +357,6 @@
       filter: drop-shadow(0 10px 18px rgba(217, 88, 75, 0.2));
     }
     .home-hero h1 { font-family: var(--serif); font-size: clamp(46px, 7.5vw, 76px); font-weight: 600; line-height: 1; letter-spacing: .05em; }
-    .home-sub {
-      margin-top: 20px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      flex-wrap: wrap;
-      gap: 10px;
-      color: var(--muted);
-      font-size: clamp(13px, 1.7vw, 18px);
-      letter-spacing: .04em;
-    }
-    .home-sub strong { color: var(--text-soft); font-weight: 500; }
-    .home-sub em { width: 1px; height: 16px; background: rgba(128, 96, 80, 0.35); }
-    .home-sub span { letter-spacing: .18em; }
     .home-actions { margin-top: 30px; display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
     .home-btn {
       min-height: 48px;
@@ -541,7 +525,6 @@
       align-items: center;
       justify-content: center;
     }
-    .timer-mode-label { position: relative; z-index: 1; margin-bottom: 8px; color: var(--accent); font-family: var(--mono); font-size: 8px; letter-spacing: .17em; }
     .timer-edit-trigger {
       position: relative;
       z-index: 2;
@@ -587,7 +570,6 @@
       transform: translateX(-50%);
     }
     .timer-edit-trigger:hover .timer-edit-hint, .timer-edit-trigger:focus-visible .timer-edit-hint { opacity: 1; }
-    .timer-session-note { position: relative; z-index: 1; margin-top: 9px; color: var(--muted); font-size: 9px; }
     .actual-pill {
       position: relative;
       z-index: 1;
@@ -632,7 +614,6 @@
     .button-danger:hover:not(:disabled) { color: var(--accent-ink); border-color: var(--danger); background: var(--danger); }
     .timer-primary { min-width: 120px; }
     .timer-controls .icon-button { width: 40px; height: 40px; border-radius: 13px; }
-    .timer-shortcut { position: relative; z-index: 1; margin-top: 12px; color: var(--muted); font-family: var(--mono); font-size: 8px; text-align: center; }
 
     .timer-side { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
     .today-card {
@@ -780,51 +761,44 @@
     .directory-panel { overflow: hidden; border-radius: 24px; animation: card-in .35s ease both; }
     .directory-head { padding: 13px 16px; display: flex; align-items: center; justify-content: space-between; gap: 12px; border-bottom: 1px solid rgba(255, 255, 255, 0.68); background: rgba(255, 249, 240, 0.24); }
     .directory-head h2 { font-family: var(--sans); font-size: 12px; font-weight: 600; }
-    .directory-head span { color: var(--muted); font-size: 9px; }
-    .day-list { padding: 10px; display: flex; flex-direction: column; gap: 8px; }
+    .day-list { padding: 0; display: flex; flex-direction: column; gap: 0; }
     .day-row {
       width: 100%;
       min-height: 64px;
-      padding: 10px 12px;
+      padding: 10px 16px;
       display: grid;
       grid-template-columns: 42px minmax(0, 1fr) 30px auto 16px;
       align-items: center;
       gap: 11px;
-      border: 1px solid rgba(255, 255, 255, 0.78);
-      border-radius: 18px;
-      background: linear-gradient(145deg, rgba(255, 252, 247, 0.64), rgba(255, 246, 235, 0.38));
-      box-shadow: 0 8px 20px rgba(91, 55, 36, 0.07), inset 0 1px 0 rgba(255, 255, 255, 0.8);
+      border: 0;
+      border-top: 1px solid rgba(255, 255, 255, 0.62);
+      border-radius: 0;
+      background: transparent;
+      box-shadow: none;
       text-align: left;
       animation: row-in .28s ease backwards;
       animation-delay: calc(var(--row-index, 0) * 35ms);
     }
-    .day-row:hover { transform: translateY(-1px); border-color: rgba(217, 88, 75, 0.32); box-shadow: 0 12px 26px rgba(91, 55, 36, 0.11), inset 0 1px 0 rgba(255, 255, 255, 0.8); }
-    .day-row:active { transform: translateY(0); }
-    .day-row.today {
-      color: var(--accent-ink);
-      border-color: rgba(255, 255, 255, 0.45);
-      background:
-        radial-gradient(160px 100px at 100% 0%, rgba(255, 255, 255, 0.24), transparent 70%),
-        linear-gradient(145deg, #e56b5c, var(--accent-soft));
-      box-shadow: 0 12px 28px rgba(185, 70, 59, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.3);
-    }
-    .date-badge { width: 42px; height: 42px; display: flex; flex-direction: column; align-items: center; justify-content: center; border: 1px solid rgba(255, 255, 255, 0.76); border-radius: 14px; background: rgba(255, 249, 240, 0.42); line-height: 1; }
-    .day-row.today .date-badge { background: rgba(255, 249, 240, 0.16); border-color: rgba(255, 255, 255, 0.38); }
+    .day-row:first-child { border-top: 0; }
+    .day-row:hover { background: rgba(255, 249, 240, 0.28); }
+    .day-row:active { background: rgba(255, 249, 240, 0.38); }
+    .day-row.today { color: var(--accent); }
+    .date-badge { width: 42px; height: 42px; display: flex; flex-direction: column; align-items: center; justify-content: center; border: 0; border-radius: 0; background: transparent; line-height: 1; }
     .date-badge strong { font-family: var(--mono); font-size: 15px; }
     .date-badge small { margin-top: 3px; font-size: 7px; opacity: .78; }
     .day-info { min-width: 0; }
     .day-info strong { display: block; font-size: 11px; font-weight: 600; white-space: nowrap; }
     .day-info small { display: block; margin-top: 3px; color: var(--muted); font-size: 8px; }
-    .day-row.today .day-info small { color: rgba(255, 249, 240, 0.84); }
+    .day-row.today .day-info small { color: var(--muted); }
     .mini-ring { width: 30px; height: 30px; display: grid; place-items: center; border-radius: 50%; background: conic-gradient(var(--accent) 0 var(--ratio), rgba(190, 139, 112, 0.22) var(--ratio) 100%); box-shadow: 0 5px 12px rgba(91, 55, 36, 0.08); }
     .mini-ring i { width: 20px; height: 20px; border-radius: 50%; background: rgba(255, 250, 243, 0.88); }
-    .day-row.today .mini-ring { background: conic-gradient(rgba(255, 249, 240, 0.96) 0 var(--ratio), rgba(255, 249, 240, 0.24) var(--ratio) 100%); box-shadow: 0 5px 12px rgba(91, 55, 36, 0.12); }
-    .day-row.today .mini-ring i { background: #d25348; }
+    .day-row.today .mini-ring { background: conic-gradient(var(--accent) 0 var(--ratio), rgba(190, 139, 112, 0.22) var(--ratio) 100%); box-shadow: 0 5px 12px rgba(91, 55, 36, 0.08); }
+    .day-row.today .mini-ring i { background: rgba(255, 250, 243, 0.88); }
     .day-duration { text-align: right; white-space: nowrap; }
     .day-duration strong { display: block; color: var(--text); font-family: var(--mono); font-size: 16px; font-weight: 600; line-height: 1; letter-spacing: -.03em; }
-    .day-row.today .day-duration strong { color: var(--accent-ink); }
+    .day-row.today .day-duration strong { color: var(--text); }
     .chevron { color: var(--muted); font-family: var(--mono); font-size: 16px; text-align: right; }
-    .day-row.today .chevron { color: rgba(255, 249, 240, 0.88); }
+    .day-row.today .chevron { color: var(--muted); }
     .empty-state {
       min-height: 230px;
       padding: 32px;
@@ -863,28 +837,20 @@
     .day-summary-card.accent { color: var(--accent-ink); border-color: rgba(255, 255, 255, 0.42); background: linear-gradient(145deg, #e56b5c, var(--accent-soft)); box-shadow: 0 12px 28px rgba(185, 70, 59, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.3); }
     .day-summary-card.accent .label { color: rgba(255, 249, 240, 0.86); }
     .day-summary-card.accent .value { color: var(--accent-ink); }
-    .timeline-panel { padding: 10px; border-radius: 24px; animation: card-in .35s ease both; }
-    .timeline { position: relative; display: flex; flex-direction: column; gap: 10px; }
-    .timeline::before { content: ""; position: absolute; left: 19px; top: 16px; bottom: 20px; width: 1px; background: linear-gradient(180deg, rgba(111, 166, 68, 0.45), rgba(217, 88, 75, 0.3)); }
-    .timeline-item { position: relative; display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: 11px; align-items: start; animation: row-in .28s ease backwards; animation-delay: calc(var(--item-index, 0) * 45ms); }
-    .timeline-mark { position: relative; z-index: 1; width: 30px; height: 30px; display: grid; place-items: center; border: 1px solid rgba(255, 255, 255, 0.76); border-radius: 50%; background: rgba(255, 250, 243, 0.72); box-shadow: 0 6px 14px rgba(91, 55, 36, 0.1); }
-    .timeline-mark svg { width: 14px; height: 14px; }
-    .timeline-mark.completed { color: var(--success-deep); background: var(--success-wash); border-color: rgba(111, 166, 68, 0.36); }
-    .timeline-mark.ended { color: var(--accent-soft); background: rgba(217, 88, 75, 0.13); border-color: rgba(217, 88, 75, 0.3); }
-    .record-card { padding: 12px 14px; border: 1px solid rgba(255, 255, 255, 0.78); border-radius: 18px; background: linear-gradient(145deg, rgba(255, 252, 247, 0.64), rgba(255, 246, 235, 0.38)); box-shadow: 0 8px 20px rgba(91, 55, 36, 0.07), inset 0 1px 0 rgba(255, 255, 255, 0.8); }
+    .timeline-panel { padding: 0 16px; border-radius: 24px; animation: card-in .35s ease both; }
+    .timeline { position: relative; display: flex; flex-direction: column; gap: 0; }
+    .timeline-item { position: relative; padding: 14px 0; border-top: 1px solid rgba(255, 255, 255, 0.62); animation: row-in .28s ease backwards; animation-delay: calc(var(--item-index, 0) * 45ms); }
+    .timeline-item:first-child { border-top: 0; }
+    .record-card { padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
     .record-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
     .time-range { color: var(--text-soft); font-family: var(--mono); font-size: 11px; font-weight: 600; white-space: nowrap; }
     .time-range em { margin: 0 4px; color: var(--muted); font-style: normal; font-weight: 400; }
-    .status-tag { padding: 4px 8px; border: 1px solid rgba(111, 166, 68, 0.4); border-radius: 999px; background: rgba(111, 166, 68, 0.11); color: var(--success-deep); font-size: 8px; white-space: nowrap; }
-    .status-tag.ended { border-color: rgba(217, 88, 75, 0.34); background: rgba(217, 88, 75, 0.1); color: var(--accent-soft); }
     .record-bottom { margin-top: 10px; display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 16px; align-items: end; }
     .actual-block small { display: block; color: var(--muted); font-size: 8px; }
     .actual-block strong { display: block; margin-top: 3px; color: var(--text); font-family: var(--mono); font-size: 19px; font-weight: 600; line-height: 1; letter-spacing: -.03em; }
-    .bar-labels { display: flex; justify-content: space-between; gap: 8px; color: var(--muted); font-family: var(--mono); font-size: 7px; }
+    .bar-labels { display: flex; justify-content: flex-end; gap: 8px; color: var(--muted); font-family: var(--mono); font-size: 9px; }
     .progress-track { height: 7px; margin-top: 6px; overflow: hidden; border-radius: 999px; background: rgba(190, 139, 112, 0.2); box-shadow: inset 0 1px 2px rgba(91, 55, 36, 0.08); }
-    .progress-fill { display: block; height: 100%; border-radius: inherit; }
-    .progress-fill.completed { width: 100%; background: linear-gradient(90deg, #80b553, #6fa644); }
-    .progress-fill.ended { background: linear-gradient(90deg, #e66b5d, #d9584b); }
+    .progress-fill { display: block; height: 100%; border-radius: inherit; background: var(--accent); }
 
     .drawer-backdrop { position: fixed; z-index: 100; inset: 0; background: var(--overlay); backdrop-filter: blur(2px); -webkit-backdrop-filter: blur(2px); }
     .settings-drawer {
@@ -971,9 +937,6 @@
     .toast.show { display: flex; }
     .toast span { color: var(--success); }
 
-    .app-footer { position: relative; z-index: 1; width: min(1160px, 100%); min-height: 86px; margin: 0 auto; padding: 20px 20px 28px; display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; border-top: 1px solid rgba(255, 255, 255, 0.48); }
-    .app-footer p { color: var(--text-soft); font-family: var(--serif); font-size: 16px; letter-spacing: .04em; }
-    .app-footer span { display: block; margin-top: 5px; color: var(--muted); font-family: var(--mono); font-size: 8px; letter-spacing: .08em; }
 
     @media (max-width: 900px) {
       .header-inner { padding: 8px 48px; gap: 0; }
@@ -987,12 +950,11 @@
       .main-nav button { flex: 1; min-width: 0; }
       main { padding: 18px 12px 32px; }
       .page-header { margin-bottom: 12px; padding: 4px 2px 0; align-items: flex-start; flex-direction: column; gap: 10px; }
+      .history-preset-editor { width: 100%; }
       .page-header h1 { font-size: 30px; }
-      .page-note { display: none; }
       .home-page { min-height: auto; }
       .home-hero { padding: 46px 10px 40px; }
       .home-hero h1 { font-size: 44px; }
-      .home-sub { margin-top: 16px; font-size: 13px; gap: 7px; }
       .home-actions { margin-top: 24px; }
       .home-features { margin-top: 34px; gap: 14px 18px; }
       .home-feature { font-size: 10px; }
@@ -1016,20 +978,17 @@
       .day-duration strong { font-size: 14px; }
       .record-bottom { grid-template-columns: 78px minmax(0, 1fr); gap: 10px; }
       .settings-drawer { width: min(380px, 100%); padding: 17px; border-radius: 24px 0 0 24px; }
-      .app-footer { padding: 18px 14px 24px; flex-direction: column; align-items: flex-start; }
     }
     @media (max-width: 520px) {
       .history-summary, .day-summary { grid-template-columns: 1fr; }
       .summary-card strong { font-size: 25px; }
       .home-hero h1 { font-size: 40px; }
       .home-features { gap: 12px 14px; }
-      .directory-head span { font-size: 8px; }
       .day-row { grid-template-columns: 36px minmax(0, 1fr) 24px auto 10px; gap: 6px; padding: 9px 8px; }
       .date-badge { width: 36px; height: 36px; border-radius: 12px; }
       .mini-ring { width: 24px; height: 24px; }
       .mini-ring i { width: 15px; height: 15px; }
       .day-duration strong { font-size: 13px; }
-      .timer-shortcut { display: none; }
       .settings-drawer { width: 100%; border-radius: 0; }
       .duration-popover { top: 48%; }
       .record-bottom { grid-template-columns: 72px minmax(0, 1fr); gap: 8px; }
@@ -1080,7 +1039,6 @@
           </svg>
           <h1>留白刻度</h1>
         </div>
-        <p class="home-sub"><strong>极简专注计时</strong><em></em><span>专注 · 留白 · 记录</span></p>
         <div class="home-actions">
           <button class="home-btn primary" type="button" data-nav="timer">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
@@ -1106,11 +1064,8 @@
     <section class="page timer-page" id="timerPage" hidden>
       <header class="page-header">
         <div>
-          <p class="eyebrow">FOCUS / ONE THING AT A TIME</p>
           <h1>专注计时</h1>
-          <p class="page-desc">选好节奏，开始这一轮。真正运行过的专注时间都会被如实记录。</p>
         </div>
-        <span class="page-note">RAINY GLASS / 01</span>
       </header>
       <div class="timer-layout">
         <section class="panel timer-card" id="timerCard">
@@ -1122,12 +1077,10 @@
           <div class="timer-face">
             <div class="timer-orbit" id="timerOrbit">
               <div class="timer-orbit-inner">
-                <span class="timer-mode-label" id="timerModeLabel">专注</span>
                 <button class="timer-edit-trigger" id="openDuration" type="button" title="点击调整时间" aria-label="25分00秒，点击调整时间">
                   <span class="timer-digits" id="timerDigits">25:00</span>
                   <span class="timer-edit-hint">点击调整时间</span>
                 </button>
-                <span class="timer-session-note" id="timerSessionNote">准备好后开始</span>
               </div>
             </div>
             <div class="actual-pill">本轮专注 <strong id="actualFocus">00:00</strong></div>
@@ -1140,7 +1093,6 @@
               <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 5 9 7-9 7zM18 5v14"/></svg>
             </button>
           </div>
-          <p class="timer-shortcut">空格键 开始/暂停 · R 重置 · 点击时间可调整本轮</p>
           <div id="durationPanel"></div>
         </section>
         <aside class="timer-side" aria-label="专注概览">
@@ -1173,35 +1125,31 @@
       <header class="page-header" id="historyPageHeader">
         <div>
           <button class="back-link" id="historyBack" type="button" hidden>← 返回历史目录</button>
-          <p class="eyebrow" id="historyEyebrow">HISTORY / BY DAY</p>
           <h1 id="historyTitle">专注历史</h1>
-          <p class="page-desc" id="historyDesc">先按日期查看每日总时长，点击某一天再查看具体专注记录。</p>
         </div>
-        <span class="page-note" id="historyNote">DAILY DIRECTORY</span>
+        <div class="history-preset-editor" id="historyPresetEditor" hidden>
+          <label class="setting-field"><span>当日预设学习时间（分钟）</span><input type="number" id="historyPresetInput" min="1" max="1440" step="1"></label>
+        </div>
       </header>
       <div class="history-summary" id="historySummary">
         <article class="summary-card accent"><span>今日专注</span><strong id="todayTotal">0 秒</strong><small id="todayCount">0 次专注</small></article>
-        <article class="summary-card"><span>近 7 天专注</span><strong id="weekTotal">0 秒</strong><small>按实际专注时间计算</small></article>
+        <article class="summary-card"><span>近 7 天专注</span><strong id="weekTotal">0 秒</strong></article>
       </div>
       <div class="history-list" id="historyList"></div>
     </section>
   </main>
 
-  <footer class="app-footer">
-    <div><p>把注意力留给真正重要的事。</p><span>LESS NOISE / MORE INTENTION</span></div>
-    <span>v2.0 · MINIMAL TIMER</span>
-  </footer>
-
   <div class="drawer-backdrop" id="drawerBackdrop" hidden></div>
   <aside class="settings-drawer" id="settingsDrawer" role="dialog" aria-modal="true" aria-labelledby="settingsTitle" hidden>
     <header class="drawer-head">
-      <div><p class="eyebrow" style="margin-bottom:6px">SETTINGS</p><h2 id="settingsTitle">计时设置</h2></div>
+      <div><h2 id="settingsTitle">计时设置</h2></div>
       <button class="icon-button subtle" id="closeSettings" type="button" aria-label="关闭设置">×</button>
     </header>
     <section class="settings-section">
       <h3>默认时间</h3>
       <div class="default-grid">
         <label class="setting-field"><span>专注（分钟）</span><input type="number" min="1" max="120" step="1" data-setting="focusMinutes"></label>
+        <label class="setting-field"><span>默认每日预设学习时间（分钟）</span><input type="number" min="1" max="1440" step="1" data-setting="dailyPresetMinutes"></label>
       </div>
     </section>
     <section class="settings-section">
@@ -1293,9 +1241,11 @@
           recordsClearedAt: 0,
           settings: {
             focusMinutes: 25,
+            dailyPresetMinutes: 120,
             soundEnabled: true,
             notificationsEnabled: false
           },
+          dailyPresets: {},
           timer: {
             mode: "focus",
             status: "idle",
@@ -1317,6 +1267,36 @@
         return settings[MODE_CONFIG[mode].setting] * 60;
       }
 
+      function normalizeDailyPresets(raw) {
+        const presets = {};
+        if (!raw || typeof raw !== "object" || Array.isArray(raw)) return presets;
+        Object.keys(raw).forEach((key) => {
+          if (!/^\d{4}-\d{2}-\d{2}$/.test(key)) return;
+          const entry = raw[key];
+          const value = entry && typeof entry === "object" ? entry.minutes : entry;
+          const minutes = Number(value);
+          if (!Number.isFinite(minutes) || minutes < 1 || minutes > 1440) return;
+          const updatedAt = entry && typeof entry === "object" ? Math.max(0, Number(entry.updatedAt) || 0) : 0;
+          presets[key] = { minutes: Math.round(minutes), updatedAt };
+        });
+        return presets;
+      }
+
+      function dailyPresetFor(date) {
+        const entry = state.dailyPresets && state.dailyPresets[date];
+        return entry ? clamp(entry.minutes, 1, 1440) : state.settings.dailyPresetMinutes;
+      }
+
+      function setDailyPreset(date, minutes) {
+        if (!state.dailyPresets || typeof state.dailyPresets !== "object") state.dailyPresets = {};
+        if (minutes === state.settings.dailyPresetMinutes) {
+          delete state.dailyPresets[date];
+          return;
+        }
+        const previous = state.dailyPresets[date] ? state.dailyPresets[date].updatedAt : 0;
+        state.dailyPresets[date] = { minutes, updatedAt: nextStamp(previous) };
+      }
+
       function normalizeRecord(record, index) {
         if (!record || typeof record !== "object") return null;
         const endedAt = record.endedAt || record.completedAt;
@@ -1331,7 +1311,6 @@
           endedAt,
           plannedSeconds: Math.max(1, Math.round(Number(record.plannedSeconds ?? (record.durationMinutes || 1) * 60) || 60)),
           actualFocusSeconds: actual,
-          status: record.status === "ended" ? "ended" : "completed",
           date: typeof record.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(record.date) ? record.date : dateKey(endDate)
         };
       }
@@ -1340,8 +1319,10 @@
         const base = defaultState();
         if (!raw || typeof raw !== "object") return base;
         const rawSettings = raw.settings && typeof raw.settings === "object" ? raw.settings : {};
+        const dailyPresets = normalizeDailyPresets(raw.dailyPresets);
         const settings = {
           focusMinutes: clamp(rawSettings.focusMinutes, 1, 120),
+          dailyPresetMinutes: rawSettings.dailyPresetMinutes === undefined ? 120 : clamp(rawSettings.dailyPresetMinutes, 1, 1440),
           soundEnabled: typeof rawSettings.soundEnabled === "boolean" ? rawSettings.soundEnabled : true,
           notificationsEnabled: rawSettings.notificationsEnabled === true
         };
@@ -1374,6 +1355,7 @@
             settingsUpdatedAt: Math.max(0, Number(raw.settingsUpdatedAt) || 0),
             recordsClearedAt: Math.max(0, Number(raw.recordsClearedAt) || 0),
             settings,
+            dailyPresets,
             timer,
             records
           };
@@ -1409,6 +1391,7 @@
           settingsUpdatedAt: 0,
           recordsClearedAt: 0,
           settings,
+          dailyPresets,
           timer,
           records
         };
@@ -1498,9 +1481,22 @@
             if (!existing || String(record.endedAt) > String(existing.endedAt)) records.set(key, record);
           });
         });
+        const dailyPresets = {};
+        [remote.dailyPresets || {}, local.dailyPresets || {}].forEach((source) => {
+          Object.keys(source).forEach((key) => {
+            if (!/^\d{4}-\d{2}-\d{2}$/.test(key)) return;
+            const entry = source[key];
+            if (!entry || typeof entry !== "object") return;
+            const minutes = clamp(entry.minutes, 1, 1440);
+            const updatedAt = Math.max(0, Number(entry.updatedAt) || 0);
+            const existing = dailyPresets[key];
+            if (!existing || updatedAt > existing.updatedAt) dailyPresets[key] = { minutes, updatedAt };
+          });
+        });
         state.settingsUpdatedAt = Math.max(remoteSettingsAt, localSettingsAt);
         state.recordsClearedAt = clearedAt;
         state.settings = Object.assign({}, remoteSettingsAt > localSettingsAt ? remote.settings : local.settings);
+        state.dailyPresets = dailyPresets;
         state.timer = Object.assign({}, remoteTimerAt > localTimerAt ? remote.timer : local.timer);
         state.records = Array.from(records.values()).sort((a, b) => String(a.endedAt).localeCompare(String(b.endedAt)));
       }
@@ -1605,7 +1601,7 @@
         return state.records.some((record) => record.sessionId === sessionId);
       }
 
-      function addRecord(sessionId, startedAt, endedAt, plannedSeconds, actualSeconds, status) {
+      function addRecord(sessionId, startedAt, endedAt, plannedSeconds, actualSeconds) {
         if (!sessionId || recordExists(sessionId) || actualSeconds < 1) return false;
         const end = new Date(endedAt);
         state.records.push({
@@ -1615,7 +1611,6 @@
           endedAt: end.toISOString(),
           plannedSeconds,
           actualFocusSeconds: Math.max(1, Math.round(actualSeconds)),
-          status,
           date: dateKey(end)
         });
         return true;
@@ -1671,7 +1666,7 @@
         const endedAt = new Date(endedAtMs).toISOString();
         const plannedSeconds = timer.durationSeconds;
         const sessionId = timer.sessionId || uid("session");
-        const created = addRecord(sessionId, timer.startedAt || new Date(endedAtMs - plannedSeconds * 1000).toISOString(), endedAt, plannedSeconds, plannedSeconds, "completed");
+        const created = addRecord(sessionId, timer.startedAt || new Date(endedAtMs - plannedSeconds * 1000).toISOString(), endedAt, plannedSeconds, plannedSeconds);
         resetRoundState("focus", "idle");
         timer.roundCompleted = true;
         touchTimer();
@@ -1772,7 +1767,7 @@
         pendingConfirm = { type: "focus-exit", sessionId: timer.sessionId, actual };
         openConfirm({
           title: "结束本轮专注？",
-          body: "当前已经专注 <strong>" + durationText(Math.floor(actual)) + "</strong>。确认后，这段时间会以“中途结束”保存到历史；取消则继续当前计时。",
+          body: "当前已经专注 <strong>" + durationText(Math.floor(actual)) + "</strong>。确认后，这段时间会保存到历史；取消则继续当前计时。",
           acceptText: "结束并保存",
           danger: false,
           onAccept: () => confirmFocusExit()
@@ -1800,14 +1795,14 @@
         if (timer.status === "running") settleFocus(Date.now());
         const actual = Math.min(timer.durationSeconds, timer.actualFocusSeconds);
         const endedAt = new Date().toISOString();
-        const created = addRecord(timer.sessionId, timer.startedAt || endedAt, endedAt, timer.durationSeconds, actual, "ended");
+        const created = addRecord(timer.sessionId, timer.startedAt || endedAt, endedAt, timer.durationSeconds, actual);
         if (fromFloat) pipConfirm = null;
         else {
           pendingConfirm = null;
           closeConfirm();
         }
         performAfterFocusExit();
-        if (created) toast("已保存中途专注 " + durationText(Math.max(1, Math.round(actual))));
+        if (created) toast("已保存 " + durationText(Math.max(1, Math.round(actual))));
         renderHistory();
       }
 
@@ -1860,8 +1855,6 @@
 
       function renderTimer() {
         const timer = state.timer;
-        $("#timerModeLabel").textContent = "专注";
-        $("#timerSessionNote").textContent = timer.status === "running" ? "保持这一轮，只做一件事" : timer.status === "paused" ? "本轮已暂停" : "准备好后开始";
         $("#timerStatusText").textContent = timer.status === "running"
           ? "专注进行中"
           : timer.status === "paused" ? "计时已暂停" : "等待开始";
@@ -2011,7 +2004,8 @@
         const key = input.dataset.setting;
         if (!key) return;
         const limits = {
-          focusMinutes: [1, 120]
+          focusMinutes: [1, 120],
+          dailyPresetMinutes: [1, 1440]
         };
         const value = Math.round(Number(input.value));
         if (!Number.isFinite(value) || value < limits[key][0] || value > limits[key][1]) {
@@ -2032,6 +2026,7 @@
         saveState();
         renderTimer();
         syncSettingsFields();
+        if (key === "dailyPresetMinutes") renderHistory();
       }
 
       function onNotificationToggle(checked) {
@@ -2158,29 +2153,25 @@
 
         const detail = Boolean(selectedHistoryDate);
         $("#historyBack").hidden = !detail;
-        $("#historyEyebrow").hidden = detail;
         $("#historySummary").hidden = detail;
+        $("#historyPresetEditor").hidden = !detail;
 
         if (detail) {
           const records = groups.get(selectedHistoryDate).slice().sort((a, b) => a.endedAt.localeCompare(b.endedAt));
           const total = sum(records);
+          const dailyPreset = dailyPresetFor(selectedHistoryDate);
+          const dailyPresetSeconds = Math.max(1, dailyPreset * 60);
+          $("#historyPresetInput").value = dailyPreset;
           $("#historyTitle").textContent = longDate(selectedHistoryDate);
-          $("#historyDesc").textContent = records.length + " 次专注 · 当日合计 " + clockDuration(total);
-          $("#historyNote").textContent = "DAY DETAIL";
           const timeline = records.map((record, index) => {
-            const completed = record.status === "completed";
-            const ratio = record.plannedSeconds ? Math.max(0, Math.min(100, (record.actualFocusSeconds / record.plannedSeconds) * 100)) : 0;
+            const ratio = Math.max(0, Math.min(100, (record.actualFocusSeconds / dailyPresetSeconds) * 100));
             const ratioText = ratio.toFixed(1).replace(/\.0$/, "") + "%";
-            const mark = completed
-              ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4.5 4.5L19 7"/></svg>'
-              : '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="2"/></svg>';
             return '<article class="timeline-item" style="--item-index: ' + Math.min(index, 8) + '">' +
-              '<span class="timeline-mark ' + (completed ? "completed" : "ended") + '" aria-hidden="true">' + mark + '</span>' +
               '<div class="record-card">' +
-                '<div class="record-top"><span class="time-range">' + shortTimeOf(record.startedAt) + ' <em>→</em> ' + shortTimeOf(record.endedAt) + '</span><span class="status-tag ' + (completed ? "" : "ended") + '">' + (completed ? "正常完成" : "中途结束") + '</span></div>' +
+                '<div class="record-top"><span class="time-range">' + shortTimeOf(record.startedAt) + ' <em>→</em> ' + shortTimeOf(record.endedAt) + '</span></div>' +
                 '<div class="record-bottom">' +
                   '<div class="actual-block"><small>实际专注</small><strong>' + clockDuration(record.actualFocusSeconds) + '</strong></div>' +
-                  '<div class="bar-block"><div class="bar-labels"><span>专注进度</span><span>计划 ' + clockDuration(record.plannedSeconds) + '</span></div><div class="progress-track"><i class="progress-fill ' + (completed ? "completed" : "ended") + '" style="width: ' + ratioText + '"></i></div></div>' +
+                  '<div class="bar-block"><div class="bar-labels"><span>' + ratioText + '</span></div><div class="progress-track"><i class="progress-fill" style="width: ' + ratioText + '"></i></div></div>' +
                 '</div>' +
               '</div>' +
             '</article>';
@@ -2195,8 +2186,7 @@
         }
 
         $("#historyTitle").textContent = "专注历史";
-        $("#historyDesc").textContent = "先按日期查看每日总时长，点击某一天再查看具体专注记录。";
-        $("#historyNote").textContent = "DAILY DIRECTORY";
+        $("#historyPresetInput").value = "";
         if (!sorted.length) {
           $("#historyList").innerHTML = '<div class="empty-state"><span class="empty-mark" aria-hidden="true"><i></i><i></i><i></i></span><h2>还没有专注记录</h2><p>完成一轮专注，或结束一次专注后，记录会按日期出现在这里。</p></div>';
           return;
@@ -2210,7 +2200,7 @@
         const maxTotal = Math.max.apply(null, entries.map((entry) => entry.total).concat(1));
         $("#historyList").innerHTML =
           '<section class="glass directory-panel">' +
-            '<header class="directory-head"><h2>按日期查看</h2><span>环形表示相对时长 · 点击查看详情</span></header>' +
+            '<header class="directory-head"><h2>按日期查看</h2></header>' +
             '<div class="day-list">' +
               entries.map(({ key, total, count }, index) => {
                 const parts = key.split("-").map(Number);
@@ -2543,6 +2533,18 @@
         selectedHistoryDate = row.dataset.historyDate;
         renderHistory();
         window.scrollTo(0, 0);
+      });
+      $("#historyPresetInput").addEventListener("change", (event) => {
+        if (!selectedHistoryDate) return;
+        const value = Math.round(Number(event.target.value));
+        if (!Number.isFinite(value) || value < 1 || value > 1440) {
+          event.target.value = dailyPresetFor(selectedHistoryDate);
+          toast("请输入 1–1440 之间的整数。");
+          return;
+        }
+        setDailyPreset(selectedHistoryDate, value);
+        saveState();
+        renderHistory();
       });
       $("#primaryButton").addEventListener("click", startOrResume);
       $("#resetButton").addEventListener("click", resetCurrent);
